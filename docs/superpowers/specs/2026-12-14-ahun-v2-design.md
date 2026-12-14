@@ -143,6 +143,24 @@ Each phase ends with passing tests and a usable app. Progress is tracked in `doc
 | Ask with sources | Perplexity |
 | Telegram Mini App onboarding | Popular Telegram Mini Apps |
 
+## 9a. Interface direction (owner, 2026-12-14)
+
+- **Minimal, two colours, easy to use.** Minimal is how Ahun wins.
+- Two colours: one ink/paper pair (light and dark) and **one** accent, the v1 sun yellow. The v1 link blue is removed; links use ink and an underline. *(Builder's reading of "two colours".)*
+- No AI-design clichés: no gradients, glassmorphism, emoji icons, floating blobs, generic card grids. Every UI task runs through the installed design skills (`no-ai-design-slop`, `ui-ux-pro-max`, `frontend-design`, `animation-systems`, `audit-ai-design-slop`) and a check for other relevant skills.
+- Platform before polish: UI work happens inside each phase, only for the screens that phase needs.
+
+## 9b. Habit engineering (owner, 2026-12-14)
+
+The owner wants Ahun engineered around psychology so people come back daily. We design for this deliberately, with published models, and measure it:
+
+- **Hook model** (trigger → action → variable reward → investment): the morning brief is the trigger, one tap opens it, new stories and rising events are the variable reward, saved ideas, follows and streaks are the investment.
+- **Fogg behaviour model** (motivation × ability × prompt): make the daily action tiny (5 minutes), prompt at the moment the user usually opens the app.
+- **Loss aversion and progress:** streaks with a freeze, the day line filling up, "You're caught up" as a completion reward.
+- **Personalisation that learns** from what users open and finish.
+
+Line we hold (section 4): no fake urgency, no guilt messages, no endless feed as the default, no hidden off switch. Reasons: trust is the product for a news app; dark patterns raise short-term numbers and kill day-30 retention; app stores and laws (EU Digital Services Act) penalise them. Every habit feature is A/B measured against day-30 retention, not session length.
+
 ## 10. Success metrics
 
 - Day-1, day-7, day-30 retention (users who come back).
