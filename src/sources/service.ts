@@ -11,7 +11,7 @@ export type AddSourceResult =
 
 /** Add a source from anything the user pastes, fetch it once, and turn its topic on. */
 export async function addSourceFromInput(db: Db, input: string, topicId: string): Promise<AddSourceResult> {
-  const topic = db.select().from(topics).where(eq(topics.id, topicId)).get();
+  const [topic] = await db.select().from(topics).where(eq(topics.id, topicId)).limit(1);
   if (!topic) return { ok: false, error: "Pick a topic for this source." };
 
   let found: Discovered;
@@ -23,10 +23,10 @@ export async function addSourceFromInput(db: Db, input: string, topicId: string)
     return { ok: false, error: err instanceof Error ? err.message : "Something went wrong while checking that link." };
   }
 
-  const existing = db.select().from(sources).where(eq(sources.url, found.url)).get();
+  const [existing] = await db.select().from(sources).where(eq(sources.url, found.url)).limit(1);
   if (existing) return { ok: false, error: `${existing.name} is already in your sources.` };
 
-  const source = db
+  const [source] = await db
     .insert(sources)
     .values({
       topicId,
@@ -40,46 +40,46 @@ export async function addSourceFromInput(db: Db, input: string, topicId: string)
       builtin: false,
       createdAt: Date.now(),
     })
-    .returning()
-    .get();
+    .returning();
 
-  if (!topic.enabled) db.update(topics).set({ enabled: true }).where(eq(topics.id, topicId)).run();
+  if (!topic.enabled) await db.update(topics).set({ enabled: true }).where(eq(topics.id, topicId));
   await ingestAll({ db, sourceIds: [source.id], trigger: "add-source" });
-  return { ok: true, source: db.select().from(sources).where(eq(sources.id, source.id)).get() ?? source, preview: found.preview };
+  const [fresh] = await db.select().from(sources).where(eq(sources.id, source.id)).limit(1);
+  return { ok: true, source: fresh ?? source, preview: found.preview };
 }
 
-export function setSourceEnabled(db: Db, id: number, enabled: boolean): void {
-  db.update(sources)
+export async function setSourceEnabled(db: Db, id: number, enabled: boolean): Promise<void> {
+  await db
+    .update(sources)
     .set(enabled ? { enabled: true, pausedAt: null, failureCount: 0, lastError: null } : { enabled: false })
-    .where(eq(sources.id, id))
-    .run();
+    .where(eq(sources.id, id));
 }
 
-export function resumeSource(db: Db, id: number): void {
-  db.update(sources).set({ pausedAt: null, failureCount: 0, lastError: null, enabled: true }).where(eq(sources.id, id)).run();
+export async function resumeSource(db: Db, id: number): Promise<void> {
+  await db.update(sources).set({ pausedAt: null, failureCount: 0, lastError: null, enabled: true }).where(eq(sources.id, id));
 }
 
 /** Built-in sources can only be turned off; your own can be deleted. */
-export function removeSource(db: Db, id: number): "deleted" | "disabled" | "missing" {
-  const s = db.select().from(sources).where(eq(sources.id, id)).get();
+export async function removeSource(db: Db, id: number): Promise<"deleted" | "disabled" | "missing"> {
+  const [s] = await db.select().from(sources).where(eq(sources.id, id)).limit(1);
   if (!s) return "missing";
   if (s.builtin) {
-    db.update(sources).set({ enabled: false }).where(eq(sources.id, id)).run();
+    await db.update(sources).set({ enabled: false }).where(eq(sources.id, id));
     return "disabled";
   }
-  db.delete(sources).where(eq(sources.id, id)).run();
+  await db.delete(sources).where(eq(sources.id, id));
   return "deleted";
 }
 
-export function setSourceWeight(db: Db, id: number, weight: number): void {
+export async function setSourceWeight(db: Db, id: number, weight: number): Promise<void> {
   const w = Math.min(2, Math.max(0.25, weight));
-  db.update(sources).set({ weight: w }).where(eq(sources.id, id)).run();
+  await db.update(sources).set({ weight: w }).where(eq(sources.id, id));
 }
 
-export function setTopicEnabled(db: Db, id: string, enabled: boolean): void {
-  db.update(topics).set({ enabled }).where(eq(topics.id, id)).run();
+export async function setTopicEnabled(db: Db, id: string, enabled: boolean): Promise<void> {
+  await db.update(topics).set({ enabled }).where(eq(topics.id, id));
 }
 
-export function setTopicBoost(db: Db, id: string, boost: number): void {
-  db.update(topics).set({ boost: Math.min(2, Math.max(0.4, boost)) }).where(eq(topics.id, id)).run();
+export async function setTopicBoost(db: Db, id: string, boost: number): Promise<void> {
+  await db.update(topics).set({ boost: Math.min(2, Math.max(0.4, boost)) }).where(eq(topics.id, id));
 }

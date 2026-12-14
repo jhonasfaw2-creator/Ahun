@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { createDb, type Db } from "@/db/client";
+import type { Db } from "@/db/client";
+import { syncPacks } from "@/packs/sync";
+import { resetDb, testDb } from "./db";
 import { sources, topics } from "@/db/schema";
 import { SESSION_MAX_AGE_MS, checkPassword, loginAllowed, loginFailed, loginSucceeded, signSession, verifySession } from "@/lib/auth";
 import { buildDigest } from "@/digest/build";
@@ -14,6 +16,12 @@ import { pruneOld } from "@/ingest/prune";
 import { patchState, setSaved } from "@/stories/state";
 import { stories } from "@/db/schema";
 import { rss, startServer, hoursAgo, type TestServer } from "./helpers";
+
+let db: Db;
+beforeAll(async () => {
+  db = await testDb();
+});
+beforeEach(() => resetDb(db));
 
 describe("auth", () => {
   beforeEach(() => {
@@ -59,42 +67,33 @@ describe("auth", () => {
 });
 
 describe("OPML", () => {
-  let db: Db;
-  beforeEach(() => {
-    db = createDb(":memory:");
-  });
-
-  it("exports sources grouped by topic and re-imports them", () => {
-    const xml = buildOpml(db, new Date("2026-12-10T00:00:00Z"));
+  it("exports sources grouped by topic and re-imports them", async () => {
+    const xml = await buildOpml(db, new Date("2026-12-10T00:00:00Z"));
     expect(xml).toContain('<outline text="Technology"');
     expect(xml).toContain('xmlUrl="https://www.theverge.com/rss/index.xml"');
     const entries = parseOpml(xml);
-    expect(entries.length).toBe(db.select().from(sources).all().length);
+    expect(entries.length).toBe((await db.select().from(sources)).length);
   });
 
-  it("imports feeds from nested folders, skipping duplicates and non-http links", () => {
+  it("imports feeds from nested folders, skipping duplicates and non-http links", async () => {
     const opml = `<?xml version="1.0"?><opml version="2.0"><body>
       <outline text="Reading"><outline text="Blog &amp; Co" xmlUrl="https://blog.example.com/feed.xml" htmlUrl="https://blog.example.com"/>
         <outline text="Videos" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv"/>
         <outline text="Bad" xmlUrl="javascript:alert(1)"/></outline>
       <outline text="The Verge" xmlUrl="https://www.theverge.com/rss/index.xml"/></body></opml>`;
-    const r = importOpml(db, opml, "dev", 1);
+    const r = await importOpml(db, opml, "dev", 1);
     expect(r).toMatchObject({ added: 2, skipped: 1 });
-    const rows = db.select().from(sources).where(eq(sources.topicId, "dev")).all();
+    const rows = await db.select().from(sources).where(eq(sources.topicId, "dev"));
     expect(rows.find((s) => s.url.includes("blog.example.com"))).toMatchObject({ name: "Blog & Co", kind: "rss" });
     expect(rows.find((s) => s.url.includes("youtube"))).toMatchObject({ kind: "youtube", type: "video" });
-    expect(db.select().from(topics).where(eq(topics.id, "dev")).get()?.enabled).toBe(true);
+    expect((await db.select().from(topics).where(eq(topics.id, "dev")))[0]?.enabled).toBe(true);
     expect(() => parseOpml("<html/>")).toThrow(/not valid OPML/);
-    expect(() => importOpml(db, opml, "nope")).toThrow(/Unknown topic/);
+    await expect(importOpml(db, opml, "nope")).rejects.toThrow(/Unknown topic/);
   });
 });
 
 describe("sources service", () => {
-  let db: Db;
   let server: TestServer;
-  beforeEach(() => {
-    db = createDb(":memory:");
-  });
   afterEach(async () => server?.close());
 
   it("adds a source from a website link, fetches it and turns the topic on", async () => {
@@ -107,23 +106,40 @@ describe("sources service", () => {
     if (!r.ok) return;
     expect(r.source).toMatchObject({ name: "My Blog", topicId: "dev", builtin: false, failureCount: 0 });
     expect(r.preview.count).toBe(1);
-    expect(db.select().from(topics).where(eq(topics.id, "dev")).get()?.enabled).toBe(true);
-    expect(db.select().from(stories).all()).toHaveLength(1);
+    expect((await db.select().from(topics).where(eq(topics.id, "dev")))[0]?.enabled).toBe(true);
+    expect(await db.select().from(stories)).toHaveLength(1);
 
     const again = await addSourceFromInput(db, server.url, "dev");
     expect(again).toMatchObject({ ok: false });
-    expect(removeSource(db, r.source.id)).toBe("deleted");
+    expect(await removeSource(db, r.source.id)).toBe("deleted");
   });
 
   it("only disables built-in sources and explains bad links", async () => {
     server = await startServer({});
-    const builtin = db.select().from(sources).where(eq(sources.packKey, "world:bbc")).get()!;
-    expect(removeSource(db, builtin.id)).toBe("disabled");
-    expect(db.select().from(sources).where(eq(sources.id, builtin.id)).get()?.enabled).toBe(false);
-    expect(removeSource(db, 999999)).toBe("missing");
+    const [builtin] = await db.select().from(sources).where(eq(sources.packKey, "world:bbc"));
+    expect(await removeSource(db, builtin.id)).toBe("disabled");
+    expect((await db.select().from(sources).where(eq(sources.id, builtin.id)))[0]?.enabled).toBe(false);
+    expect(await removeSource(db, 999999)).toBe("missing");
     expect(await addSourceFromInput(db, `${server.url}/nothing`, "dev")).toMatchObject({ ok: false });
     expect(await addSourceFromInput(db, "", "dev")).toMatchObject({ ok: false });
     expect(await addSourceFromInput(db, server.url, "no-such-topic")).toMatchObject({ ok: false });
+  });
+});
+
+describe("syncPacks", () => {
+  it("syncPacks disables catalog sources that left the catalog", async () => {
+    const [own] = await db
+      .insert(sources)
+      .values({ topicId: "ethiopia", kind: "rss", name: "Mine", url: "https://mine.test/feed", createdAt: 1 })
+      .returning();
+    const [gone] = await db
+      .insert(sources)
+      .values({ packKey: "ethiopia:borkena", topicId: "ethiopia", kind: "rss", name: "Borkena", url: "https://borkena.com/feed/", builtin: true, enabled: true, createdAt: 1 })
+      .returning();
+    await syncPacks(db);
+    expect((await db.select().from(sources).where(eq(sources.id, gone.id)))[0]?.enabled).toBe(false);
+    expect((await db.select().from(sources).where(eq(sources.id, own.id)))[0]?.enabled).toBe(true);
+    expect((await db.select().from(sources).where(eq(sources.packKey, "world:bbc")))[0]?.enabled).toBe(true);
   });
 });
 

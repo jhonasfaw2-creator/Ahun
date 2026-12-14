@@ -7,9 +7,9 @@ import { cleanTitle, isHttpUrl } from "@/lib/text";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Export every source, grouped by topic, as OPML 2.0. */
-export function buildOpml(db: Db, now = new Date()): string {
-  const allTopics = db.select().from(topics).orderBy(topics.position).all();
-  const allSources = db.select().from(sources).all();
+export async function buildOpml(db: Db, now = new Date()): Promise<string> {
+  const allTopics = await db.select().from(topics).orderBy(topics.position);
+  const allSources = await db.select().from(sources).orderBy(sources.id);
   const groups = allTopics
     .map((t) => {
       const list = allSources.filter((s) => s.topicId === t.id);
@@ -81,16 +81,17 @@ export interface ImportResult {
 }
 
 /** Add every feed in an OPML file to one topic. Existing URLs are skipped. */
-export function importOpml(db: Db, text: string, topicId: string, now = Date.now()): ImportResult {
+export async function importOpml(db: Db, text: string, topicId: string, now = Date.now()): Promise<ImportResult> {
   const entries = parseOpml(text);
   const result: ImportResult = { added: 0, skipped: 0, sourceIds: [] };
-  if (!db.select().from(topics).where(eq(topics.id, topicId)).get()) throw new Error("Unknown topic.");
+  const [topic] = await db.select().from(topics).where(eq(topics.id, topicId)).limit(1);
+  if (!topic) throw new Error("Unknown topic.");
 
-  db.transaction((tx) => {
+  await db.transaction(async (tx) => {
     for (const e of entries) {
       const host = new URL(e.xmlUrl).hostname;
       const kind = /youtube\.com$/i.test(host) && e.xmlUrl.includes("/feeds/videos.xml") ? "youtube" : /reddit\.com$/i.test(host) ? "reddit" : "rss";
-      const row = tx
+      const [row] = await tx
         .insert(sources)
         .values({
           topicId,
@@ -102,8 +103,7 @@ export function importOpml(db: Db, text: string, topicId: string, now = Date.now
           createdAt: now,
         })
         .onConflictDoNothing()
-        .returning({ id: sources.id })
-        .get();
+        .returning({ id: sources.id });
       if (row) {
         result.added += 1;
         result.sourceIds.push(row.id);
@@ -111,7 +111,7 @@ export function importOpml(db: Db, text: string, topicId: string, now = Date.now
         result.skipped += 1;
       }
     }
-    if (result.added) tx.update(topics).set({ enabled: true }).where(eq(topics.id, topicId)).run();
+    if (result.added) await tx.update(topics).set({ enabled: true }).where(eq(topics.id, topicId));
   });
   return result;
 }
