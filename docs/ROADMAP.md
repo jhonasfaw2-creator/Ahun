@@ -9,9 +9,9 @@ Progress bars are updated with `npm run progress` (added in phase 0).
 <!-- progress:start -->
 | Phase | Progress | Done |
 | --- | --- | --- |
-| **Overall** | `█░░░░░░░░░░░░░░░░░░░` 7% | 6 / 87 |
+| **Overall** | `██░░░░░░░░░░░░░░░░░░` 8% | 7 / 87 |
 | 0 · Ground truth | `████████████████████` 100% | 6 / 6 |
-| 1 · Platform | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 10 |
+| 1 · Platform | `██░░░░░░░░░░░░░░░░░░` 10% | 1 / 10 |
 | 2 · Global news engine | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
 | 3 · Reader | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
 | 4 · AI layer | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 9 |
@@ -40,7 +40,7 @@ From one reader on SQLite to many users on Postgres.
 
 - [ ] Postgres 17 + pgvector in Docker Compose for development
 - [ ] Drizzle schema moved to Postgres, migration from v1 SQLite data
-- [ ] Background worker on pg-boss (fetch, cluster, digest, prune as jobs)
+- [x] Background worker on pg-boss (fetch, cluster, digest, prune as jobs)
 - [ ] Accounts with Better Auth: email, Google
 - [ ] Per-user data: topics, sources, story state, keywords, settings
 - [ ] Onboarding for new users (pick country, language, topics)
