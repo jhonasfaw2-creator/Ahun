@@ -1,7 +1,8 @@
 # Run Ahun on your own server:
 #   1. cp .env.example .env   and set at least AHUN_PASSWORD, AHUN_TZ and AHUN_PUBLIC_URL
 #   2. docker compose up -d --build
-#   3. open http://localhost:3000
+#   3. open http://localhost:3000   (set AHUN_PORT in .env to publish another port)
+# Three services: postgres, ahun (the web app) and worker (refresh, digest and prune jobs).
 # For development, start only the database: docker compose up -d postgres
 services:
   postgres:
@@ -27,7 +28,24 @@ services:
     image: ahun:latest
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${AHUN_PORT:-3000}:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      AHUN_DATABASE_URL: postgres://ahun:ahun@postgres:5432/ahun
+      # The worker service runs the jobs; the web app only queues them.
+      AHUN_EMBED_WORKER: "0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      target: worker
+    image: ahun-worker:latest
+    restart: unless-stopped
     env_file:
       - path: .env
         required: false
