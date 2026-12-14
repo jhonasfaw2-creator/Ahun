@@ -17,6 +17,7 @@
     "digest:preview": "tsx --env-file-if-exists=.env scripts/digest-preview.ts",
     "verify-sources": "tsx --env-file-if-exists=.env scripts/verify-sources.ts",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
+    "import-v1": "tsx --env-file-if-exists=.env scripts/import-v1.ts",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
