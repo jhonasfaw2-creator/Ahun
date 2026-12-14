@@ -192,7 +192,7 @@ export const TOPIC_PACKS: PackTopic[] = [
     description: "News from Ethiopia and the region, in English.",
     sources: [
       { key: "addisstandard", name: "Addis Standard", url: "https://addisstandard.com/feed/", country: "ET", type: "independent" },
-      { key: "borkena", name: "Borkena", url: "https://borkena.com/feed/", country: "US", type: "independent" },
+      { key: "ethiopiainsight", name: "Ethiopia Insight", url: "https://www.ethiopia-insight.com/feed/", country: "ET", type: "independent" },
       { key: "capital", name: "Capital Ethiopia", url: "https://www.capitalethiopia.com/feed/", country: "ET", type: "independent" },
       { key: "fana", name: "Fana Broadcasting", url: "https://www.fanabc.com/english/feed/", country: "ET", type: "state" },
       { key: "bbc-africa", name: "BBC Africa", url: "https://feeds.bbci.co.uk/news/world/africa/rss.xml", country: "GB", type: "public", weight: 1.2 },

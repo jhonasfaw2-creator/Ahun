@@ -1,0 +1,119 @@
+npm notice run ahun@0.1.0 verify-sources
+npm notice run tsx --env-file-if-exists=.env scripts/verify-sources.ts
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+Checking 90 sources...
+
+
+AI
+  ok    Ars Technica (AI)                  20 items, newest 3h old
+  ok    Google DeepMind                    60 items, newest 77h old
+  ok    Hugging Face                       60 items, newest 92h old
+  ok    Import AI                          20 items, newest 174h old
+  ok    MIT Technology Review (AI)         10 items, newest 2h old
+  ok    OpenAI                             60 items, newest 0h old
+  FAIL  r/LocalLLaMA                       HTTP 429
+  FAIL  r/MachineLearning                  HTTP 429
+  ok    TechCrunch (AI)                    20 items, newest 0h old
+  ok    The Verge (AI)                     10 items, newest 1h old
+
+Business
+  ok    BBC Business                       54 items, newest 2h old
+  ok    Business Insider                   20 items, newest 1h old
+  ok    CNBC                               30 items, newest 1h old
+  ok    DW Business                        20 items, newest 106h old
+  ok    Fortune                            10 items, newest 1h old
+  ok    MarketWatch                        10 items, newest 0h old
+  ok    NPR Business                       10 items, newest 32h old
+  FAIL  The Guardian Business              HTTP 403
+
+Cybersecurity
+  ok    Ars Technica (Security)            20 items, newest 81h old
+  ok    BleepingComputer                   15 items, newest 1h old
+  ok    CISA Advisories                    30 items, newest 8h old
+  ok    Dark Reading                       50 items, newest 5h old
+  ok    Google Project Zero                10 items, newest 108h old
+  ok    Krebs on Security                  10 items, newest 79h old
+  ok    NetworkChuck (YouTube)             15 items, newest 54h old
+  FAIL  r/netsec                           HTTP 429
+  ok    Schneier on Security               10 items, newest 3h old
+  ok    SecurityWeek                       10 items, newest 6h old
+  ok    The Hacker News                    50 items, newest 3h old
+
+Software Dev
+  ok    DEV Community                      12 items, newest 0h old
+  ok    Fireship (YouTube)                 15 items, newest 2h old
+  ok    GitHub Blog                        10 items, newest 94h old
+  ok    Lobsters                           25 items, newest 0h old
+  ok    Martin Fowler                      30 items, newest 221h old
+  ok    Node.js Blog                       60 items, newest 116h old
+  FAIL  r/programming                      HTTP 429
+  ok    Smashing Magazine                  40 items, newest 84h old
+  ok    Stack Overflow Blog                40 items, newest 4h old
+  ok    The Pragmatic Engineer             20 items, newest 98h old
+
+Ethiopia & the Horn
+  FAIL  Addis Standard                     HTTP 403
+  ok    BBC Africa                         32 items, newest 2h old
+  FAIL  Borkena                            That address is a web page, not a feed
+  ok    Capital Ethiopia                   4 items, newest 6h old
+  ok    Fana Broadcasting                  10 items, newest 14h old
+
+Politics
+  ok    BBC Politics                       60 items, newest 0h old
+  ok    DW (Europe)                        20 items, newest 15h old
+  ok    Fox News Politics                  25 items, newest 0h old
+  ok    National Review                    20 items, newest 4h old
+  ok    NPR Politics                       10 items, newest 8h old
+  ok    Politico                           30 items, newest 9h old
+  ok    Reason                             48 items, newest 1h old
+  FAIL  The Guardian (US politics)         HTTP 403
+  ok    The Hill                           60 items, newest 0h old
+  ok    Vox                                10 items, newest 3h old
+
+Science
+  ok    BBC Science & Environment          42 items, newest 1h old
+  ok    NASA                               10 items, newest 1h old
+  ok    Nature                             60 items, newest 20h old
+  FAIL  New Scientist                      HTTP 406
+  ok    Phys.org                           30 items, newest 0h old
+  ok    Quanta Magazine                    5 items, newest 5h old
+  ok    ScienceDaily                       60 items, newest 7h old
+  FAIL  The Guardian Science               HTTP 403
+  ok    Veritasium (YouTube)               15 items, newest 125h old
+
+Sports
+  ok    Al Jazeera Sports                  25 items, newest 1h old
+  ok    BBC Football                       60 items, newest 2h old
+  ok    BBC Sport                          60 items, newest 0h old
+  ok    ESPN                               42 items, newest 0h old
+  ok    Sky Sports                         20 items, newest 1h old
+  FAIL  The Guardian Sport                 HTTP 403
+
+Technology
+  ok    Ars Technica                       20 items, newest 0h old
+  ok    BBC Technology                     21 items, newest 4h old
+  ok    Engadget                           20 items, newest 0h old
+  ok    Hacker News                        13 items, newest 1h old
+  ok    MIT Technology Review              10 items, newest 2h old
+  ok    MKBHD (YouTube)                    15 items, newest 120h old
+  FAIL  r/technology                       HTTP 404
+  ok    TechCrunch                         20 items, newest 0h old
+  ok    Techmeme                           15 items, newest 1h old
+  ok    The Verge                          10 items, newest 0h old
+  ok    WIRED                              50 items, newest 2h old
+
+World
+  ok    Africanews                         50 items, newest 3h old
+  ok    Al Jazeera                         25 items, newest 1h old
+  ok    Al Jazeera English (YouTube)       15 items, newest 1h old
+  ok    BBC News                           25 items, newest 0h old
+  ok    DW                                 11 items, newest 5h old
+  ok    DW News (YouTube)                  15 items, newest 0h old
+  ok    France 24                          24 items, newest 0h old
+  ok    NPR                                10 items, newest 1h old
+  ok    Sky News                           10 items, newest 9h old
+  FAIL  The Guardian                       HTTP 403
+
+77/90 sources work.
+To fix a failing built-in source, update its URL in src/packs/catalog.ts (or turn it off on the Sources page).

@@ -9,8 +9,8 @@ Progress bars are updated with `npm run progress` (added in phase 0).
 <!-- progress:start -->
 | Phase | Progress | Done |
 | --- | --- | --- |
-| **Overall** | `█░░░░░░░░░░░░░░░░░░░` 3% | 3 / 87 |
-| 0 · Ground truth | `██████████░░░░░░░░░░` 50% | 3 / 6 |
+| **Overall** | `█░░░░░░░░░░░░░░░░░░░` 5% | 4 / 87 |
+| 0 · Ground truth | `█████████████░░░░░░░` 67% | 4 / 6 |
 | 1 · Platform | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 10 |
 | 2 · Global news engine | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
 | 3 · Reader | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
@@ -29,7 +29,7 @@ Make sure what we have actually works before we build on it.
 
 - [x] Install dependencies, `npm test` and `npm run typecheck` pass on this machine
 - [x] App runs locally (`npm run dev`) and with the demo data
-- [ ] `npm run verify-sources`: fix or remove every failing built-in feed
+- [x] `npm run verify-sources`: fix or remove every failing built-in feed
 - [x] `npm run progress` script that updates the bars in this file
 - [ ] Baseline numbers recorded: ingest time, stories per day, grouping mistakes on a sample
 - [ ] Labelled test set of story pairs (same / different event), including Amharic, for phase 2
