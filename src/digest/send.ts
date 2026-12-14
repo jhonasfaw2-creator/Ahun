@@ -12,11 +12,11 @@ export interface DigestConfig {
 }
 
 /** Settings page values win over environment defaults. */
-export function getDigestConfig(db: Db): DigestConfig {
+export async function getDigestConfig(db: Db): Promise<DigestConfig> {
   const c = cfg();
-  const to = getSetting(db, SETTING.digestTo) ?? c.digestTo;
-  const stored = getSetting(db, SETTING.digestEnabled);
-  const time = getSetting(db, SETTING.digestTime) ?? c.digestTime;
+  const to = (await getSetting(db, SETTING.digestTo)) ?? c.digestTo;
+  const stored = await getSetting(db, SETTING.digestEnabled);
+  const time = (await getSetting(db, SETTING.digestTime)) ?? c.digestTime;
   const smtpReady = c.smtpUrl.length > 0;
   return {
     enabled: (stored === undefined ? to.length > 0 : stored === "1") && to.length > 0 && smtpReady,
@@ -34,12 +34,12 @@ export interface SendResult {
 
 export async function sendDigest(db: Db, now = Date.now(), override?: { to?: string }): Promise<SendResult> {
   const c = cfg();
-  const conf = getDigestConfig(db);
+  const conf = await getDigestConfig(db);
   const to = override?.to ?? conf.to;
   if (!c.smtpUrl) return { sent: false, reason: "SMTP_URL is not set." };
   if (!to) return { sent: false, reason: "No recipient address is set." };
 
-  const digest = buildDigest(db, { now, tz: c.tz, publicUrl: c.publicUrl });
+  const digest = await buildDigest(db, { now, tz: c.tz, publicUrl: c.publicUrl });
   try {
     const transport = nodemailer.createTransport(c.smtpUrl);
     await transport.sendMail({ from: c.smtpFrom, to, subject: digest.subject, text: digest.text, html: digest.html });

@@ -23,10 +23,10 @@ const RETRY_AFTER_MS = 15 * 60 * 1000;
  */
 export async function runDueTasks(db: Db, now: number, deps: TickDeps): Promise<void> {
   const c = cfg();
-  const hasTopics = !!db.select({ id: topics.id }).from(topics).where(eq(topics.enabled, true)).get();
+  const hasTopics = (await db.select({ id: topics.id }).from(topics).where(eq(topics.enabled, true)).limit(1)).length > 0;
 
   // 1. Refresh feeds.
-  const lastIngest = getNumberSetting(db, SETTING.lastIngestAt, 0);
+  const lastIngest = await getNumberSetting(db, SETTING.lastIngestAt, 0);
   const ingestDue = hasTopics && now - lastIngest >= c.ingestIntervalMin * 60 * 1000;
   if (ingestDue) {
     const r = await deps.ingest("schedule");
@@ -34,32 +34,32 @@ export async function runDueTasks(db: Db, now: number, deps: TickDeps): Promise<
   }
 
   // 2. Morning digest.
-  const digest = getDigestConfig(db);
+  const digest = await getDigestConfig(db);
   const today = localDate(now, c.tz);
-  if (digest.enabled && getSetting(db, SETTING.lastDigestDate) !== today && localMinutes(now, c.tz) >= parseClock(digest.time)) {
+  if (digest.enabled && (await getSetting(db, SETTING.lastDigestDate)) !== today && localMinutes(now, c.tz) >= parseClock(digest.time)) {
     const attemptsKey = `digestAttempts:${today}`;
-    const attempts = getNumberSetting(db, attemptsKey, 0);
-    const lastTry = getNumberSetting(db, `${attemptsKey}:at`, 0);
+    const attempts = await getNumberSetting(db, attemptsKey, 0);
+    const lastTry = await getNumberSetting(db, `${attemptsKey}:at`, 0);
     if (attempts < MAX_DIGEST_ATTEMPTS && now - lastTry >= RETRY_AFTER_MS) {
       // Make sure the brief is fresh before it goes out.
-      if (hasTopics && now - getNumberSetting(db, SETTING.lastIngestAt, 0) > 20 * 60 * 1000) await deps.ingest("digest");
+      if (hasTopics && now - (await getNumberSetting(db, SETTING.lastIngestAt, 0)) > 20 * 60 * 1000) await deps.ingest("digest");
       const result = await deps.send();
-      setSetting(db, attemptsKey, String(attempts + 1));
-      setSetting(db, `${attemptsKey}:at`, String(now));
+      await setSetting(db, attemptsKey, String(attempts + 1));
+      await setSetting(db, `${attemptsKey}:at`, String(now));
       if (result.sent) {
-        setSetting(db, SETTING.lastDigestDate, today);
+        await setSetting(db, SETTING.lastDigestDate, today);
         deps.log(`digest: sent ${result.count} stories to ${digest.to}`);
       } else {
         deps.log(`digest: not sent (${result.reason})`);
-        if (attempts + 1 >= MAX_DIGEST_ATTEMPTS) setSetting(db, SETTING.lastDigestDate, today);
+        if (attempts + 1 >= MAX_DIGEST_ATTEMPTS) await setSetting(db, SETTING.lastDigestDate, today);
       }
     }
   }
 
   // 3. Housekeeping.
-  if (getSetting(db, SETTING.lastPruneDate) !== today) {
-    const p = pruneOld(db, now);
-    setSetting(db, SETTING.lastPruneDate, today);
+  if ((await getSetting(db, SETTING.lastPruneDate)) !== today) {
+    const p = await pruneOld(db, now);
+    await setSetting(db, SETTING.lastPruneDate, today);
     if (p.stories || p.items) deps.log(`prune: removed ${p.stories} stories and ${p.items} items`);
   }
 }

@@ -95,15 +95,16 @@ export interface ClusterResult {
   touched: number[];
 }
 
-function mergeState(db: Db, keep: number, drop: number, now: number): void {
-  const k = db.select().from(storyState).where(eq(storyState.storyId, keep)).get();
-  const d = db.select().from(storyState).where(eq(storyState.storyId, drop)).get();
+async function mergeState(db: Db, keep: number, drop: number, now: number): Promise<void> {
+  const [k] = await db.select().from(storyState).where(eq(storyState.storyId, keep)).limit(1);
+  const [d] = await db.select().from(storyState).where(eq(storyState.storyId, drop)).limit(1);
   if (!d) return;
   if (!k) {
-    db.update(storyState).set({ storyId: keep }).where(eq(storyState.storyId, drop)).run();
+    await db.update(storyState).set({ storyId: keep }).where(eq(storyState.storyId, drop));
     return;
   }
-  db.update(storyState)
+  await db
+    .update(storyState)
     .set({
       savedAt: k.savedAt ?? d.savedAt,
       readAt: k.readAt ?? d.readAt,
@@ -113,38 +114,39 @@ function mergeState(db: Db, keep: number, drop: number, now: number): void {
       outline: k.outline ?? d.outline,
       updatedAt: now,
     })
-    .where(eq(storyState.storyId, keep))
-    .run();
+    .where(eq(storyState.storyId, keep));
 }
 
 /**
  * Assign freshly inserted items to stories: join an existing story when the headline or URL
  * matches, merge stories that turn out to be the same event, otherwise start a new story.
  */
-export function clusterItems(db: Db, itemIds: number[], now = Date.now()): ClusterResult {
+export async function clusterItems(db: Db, itemIds: number[], now = Date.now()): Promise<ClusterResult> {
   const result: ClusterResult = { created: 0, merged: 0, touched: [] };
   if (!itemIds.length) return result;
   const touched = new Set<number>();
 
-  const fresh = db.select().from(items).where(inArray(items.id, itemIds)).all();
+  const fresh = await db.select().from(items).where(inArray(items.id, itemIds)).orderBy(items.id);
   const byTopic = new Map<string, typeof fresh>();
   for (const it of fresh) {
     if (it.storyId !== null) continue;
     (byTopic.get(it.topicId) ?? byTopic.set(it.topicId, []).get(it.topicId)!).push(it);
   }
 
-  db.transaction((tx) => {
+  await db.transaction(async (tx) => {
     const txDb = tx as unknown as Db;
     for (const [topicId, list] of byTopic) {
       list.sort((a, b) => a.publishedAt - b.publishedAt);
       const oldest = list[0].publishedAt - WINDOW_MS;
 
       // Existing members of recent stories in this topic, indexed by token for fast lookup.
-      const members: Member[] = tx
-        .select({ itemId: items.id, storyId: items.storyId, canonicalUrl: items.canonicalUrl, tokens: items.tokens, publishedAt: items.publishedAt })
-        .from(items)
-        .where(and(eq(items.topicId, topicId), gte(items.publishedAt, oldest)))
-        .all()
+      const members: Member[] = (
+        await tx
+          .select({ itemId: items.id, storyId: items.storyId, canonicalUrl: items.canonicalUrl, tokens: items.tokens, publishedAt: items.publishedAt })
+          .from(items)
+          .where(and(eq(items.topicId, topicId), gte(items.publishedAt, oldest)))
+          .orderBy(items.id)
+      )
         .filter((r) => r.storyId !== null)
         .map((r) => ({ itemId: r.itemId, storyId: r.storyId as number, canonicalUrl: r.canonicalUrl, sig: makeSig(r.tokens.split(" ").filter(Boolean)), publishedAt: r.publishedAt }));
 
@@ -169,27 +171,26 @@ export function clusterItems(db: Db, itemIds: number[], now = Date.now()): Clust
 
         let target: number;
         if (matched.size === 0) {
-          const row = tx
+          const [row] = await tx
             .insert(stories)
             .values({ topicId, headline: item.title, firstAt: item.publishedAt, lastAt: item.publishedAt, createdAt: now, updatedAt: now })
-            .returning({ id: stories.id })
-            .get();
+            .returning({ id: stories.id });
           target = row.id;
           result.created += 1;
         } else {
           const ids = [...matched].sort((a, b) => a - b);
           target = ids[0];
           for (const other of ids.slice(1)) {
-            tx.update(items).set({ storyId: target }).where(eq(items.storyId, other)).run();
-            mergeState(txDb, target, other, now);
-            tx.delete(stories).where(eq(stories.id, other)).run();
+            await tx.update(items).set({ storyId: target }).where(eq(items.storyId, other));
+            await mergeState(txDb, target, other, now);
+            await tx.delete(stories).where(eq(stories.id, other));
             for (const m of members) if (m.storyId === other) m.storyId = target;
             touched.delete(other);
             result.merged += 1;
           }
         }
 
-        tx.update(items).set({ storyId: target }).where(eq(items.id, item.id)).run();
+        await tx.update(items).set({ storyId: target }).where(eq(items.id, item.id));
         const member: Member = { itemId: item.id, storyId: target, canonicalUrl: item.canonicalUrl, sig: probe.sig, publishedAt: item.publishedAt };
         members.push(member);
         add(member);
@@ -198,7 +199,7 @@ export function clusterItems(db: Db, itemIds: number[], now = Date.now()): Clust
     }
   });
 
-  for (const id of touched) refreshStory(db, id, now);
+  for (const id of touched) await refreshStory(db, id, now);
   result.touched = [...touched];
   return result;
 }
@@ -208,16 +209,16 @@ export function clusterItems(db: Db, itemIds: number[], now = Date.now()): Clust
 // ---------------------------------------------------------------------------
 
 /** Recompute headline, lead item, coverage and timestamps from a story's items. */
-export function refreshStory(db: Db, storyId: number, now = Date.now()): void {
-  const rows = db
+export async function refreshStory(db: Db, storyId: number, now = Date.now()): Promise<void> {
+  const rows = await db
     .select({ item: items, weight: sources.weight })
     .from(items)
     .innerJoin(sources, eq(items.sourceId, sources.id))
     .where(eq(items.storyId, storyId))
-    .all();
+    .orderBy(items.id);
 
   if (rows.length === 0) {
-    db.delete(stories).where(eq(stories.id, storyId)).run();
+    await db.delete(stories).where(eq(stories.id, storyId));
     return;
   }
 
@@ -241,7 +242,8 @@ export function refreshStory(db: Db, storyId: number, now = Date.now()): void {
     "";
   const imageUrl = lead.item.imageUrl ?? rows.find((r) => r.item.imageUrl)?.item.imageUrl ?? null;
 
-  db.update(stories)
+  await db
+    .update(stories)
     .set({
       headline: stripSourceSuffix(lead.item.title),
       leadItemId: lead.item.id,
@@ -255,6 +257,5 @@ export function refreshStory(db: Db, storyId: number, now = Date.now()): void {
       maxPoints: Math.max(0, ...rows.map((r) => r.item.points)),
       updatedAt: now,
     })
-    .where(eq(stories.id, storyId))
-    .run();
+    .where(eq(stories.id, storyId));
 }

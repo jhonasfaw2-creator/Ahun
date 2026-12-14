@@ -21,25 +21,25 @@ let db: Db;
 beforeAll(async () => {
   db = await testDb();
 });
-beforeEach(() => resetDb(db));
+beforeEach(async () => resetDb(db));
 
 describe("auth", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     process.env.AHUN_PASSWORD = "correct horse";
     process.env.AHUN_SECRET = "s3cret";
   });
-  afterEach(() => {
+  afterEach(async () => {
     delete process.env.AHUN_PASSWORD;
     delete process.env.AHUN_SECRET;
   });
 
-  it("accepts only the right password", () => {
+  it("accepts only the right password", async () => {
     expect(checkPassword("correct horse")).toBe(true);
     expect(checkPassword("correct horsf")).toBe(false);
     expect(checkPassword("")).toBe(false);
   });
 
-  it("signs and verifies session cookies, rejecting tampering and expiry", () => {
+  it("signs and verifies session cookies, rejecting tampering and expiry", async () => {
     const now = 1_000_000;
     const token = signSession(now);
     expect(verifySession(token, now + 1000)).toBe(true);
@@ -53,7 +53,7 @@ describe("auth", () => {
     expect(verifySession(token, now)).toBe(false);
   });
 
-  it("limits repeated login failures", () => {
+  it("limits repeated login failures", async () => {
     const key = "1.2.3.4";
     for (let i = 0; i < 8; i++) {
       expect(loginAllowed(key, 1000)).toBe(true);
@@ -145,19 +145,19 @@ describe("syncPacks", () => {
 
 describe("digest", () => {
   it("builds an email with escaped headlines, links and a plain-text twin", async () => {
-    const db = createDb(":memory:");
-    db.update(topics).set({ enabled: true }).where(eq(topics.id, "world")).run();
+    await db.update(topics).set({ enabled: true }).where(eq(topics.id, "world"));
     const now = Date.parse("2026-12-10T05:00:00Z");
     const feed: RawItem[] = [{ guid: "1", url: "https://n.test/1", title: 'Tom & Jerry <script>alert("x")</script> win big', publishedAt: now - 3_600_000, summary: "A summary." }];
     await ingestAll({ db, now, hostDelayMs: 0, fetcher: async (s) => ({ notModified: false, items: s.packKey === "world:bbc" ? feed : [] }) });
-    const d = buildDigest(db, { now, tz: "Africa/Addis_Ababa", publicUrl: "https://ahun.example" });
+    const d = await buildDigest(db, { now, tz: "Africa/Addis_Ababa", publicUrl: "https://ahun.example" });
     expect(d.count).toBe(1);
     expect(d.subject).toMatch(/1 story for Thursday,? 10 December/);
     expect(d.html).toContain("Tom &amp; Jerry");
     expect(d.html).not.toContain("<script");
     expect(d.html).toContain("https://ahun.example/story/1");
     expect(d.text).toContain("1. Tom & Jerry");
-    const empty = buildDigest(createDb(":memory:"), { now, tz: "UTC", publicUrl: "https://ahun.example" });
+    await resetDb(db);
+    const empty = await buildDigest(db, { now, tz: "UTC", publicUrl: "https://ahun.example" });
     expect(empty.count).toBe(0);
     expect(empty.html).toContain("all caught up");
   });
@@ -176,18 +176,16 @@ describe("scheduler", () => {
     },
     log: () => undefined,
   });
-  let db: Db;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     calls.length = 0;
-    db = createDb(":memory:");
     process.env.AHUN_TZ = "UTC";
     process.env.SMTP_URL = "smtp://localhost:2525";
     process.env.DIGEST_TO = "me@example.com";
     process.env.DIGEST_TIME = "07:30";
-    db.update(topics).set({ enabled: true }).where(eq(topics.id, "world")).run();
+    await db.update(topics).set({ enabled: true }).where(eq(topics.id, "world"));
   });
-  afterEach(() => {
+  afterEach(async () => {
     for (const k of ["AHUN_TZ", "SMTP_URL", "DIGEST_TO", "DIGEST_TIME"]) delete process.env[k];
   });
 
@@ -196,7 +194,7 @@ describe("scheduler", () => {
   it("refreshes feeds only when due", async () => {
     await runDueTasks(db, at("06:00"), deps());
     expect(calls).toEqual(["ingest:schedule"]);
-    setSetting(db, SETTING.lastIngestAt, String(at("06:00")));
+    await setSetting(db, SETTING.lastIngestAt, String(at("06:00")));
     calls.length = 0;
     await runDueTasks(db, at("06:10"), deps());
     expect(calls).toEqual([]);
@@ -205,12 +203,12 @@ describe("scheduler", () => {
   });
 
   it("sends the digest once a day after the chosen time", async () => {
-    setSetting(db, SETTING.lastIngestAt, String(at("07:29")));
+    await setSetting(db, SETTING.lastIngestAt, String(at("07:29")));
     await runDueTasks(db, at("07:29"), deps());
     expect(calls).not.toContain("send");
     await runDueTasks(db, at("07:31"), deps());
     expect(calls).toContain("send");
-    expect(getSetting(db, SETTING.lastDigestDate)).toBe("2026-12-10");
+    expect(await getSetting(db, SETTING.lastDigestDate)).toBe("2026-12-10");
     calls.length = 0;
     await runDueTasks(db, at("09:00"), deps());
     expect(calls).not.toContain("send");
@@ -219,7 +217,7 @@ describe("scheduler", () => {
   });
 
   it("retries a failed digest a few times and then gives up for the day", async () => {
-    setSetting(db, SETTING.lastIngestAt, String(at("07:35")));
+    await setSetting(db, SETTING.lastIngestAt, String(at("07:35")));
     const failing = deps(false);
     await runDueTasks(db, at("07:31"), failing);
     await runDueTasks(db, at("07:35"), failing); // too soon to retry
@@ -228,12 +226,12 @@ describe("scheduler", () => {
     await runDueTasks(db, at("08:10"), failing);
     await runDueTasks(db, at("09:00"), failing);
     expect(calls.filter((c) => c === "send")).toHaveLength(3);
-    expect(getSetting(db, SETTING.lastDigestDate)).toBe("2026-12-10");
+    expect(await getSetting(db, SETTING.lastDigestDate)).toBe("2026-12-10");
   });
 
   it("does nothing for the digest when email is not configured", async () => {
     delete process.env.SMTP_URL;
-    setSetting(db, SETTING.lastIngestAt, String(at("07:31")));
+    await setSetting(db, SETTING.lastIngestAt, String(at("07:31")));
     await runDueTasks(db, at("07:31"), deps());
     expect(calls).not.toContain("send");
   });
@@ -241,8 +239,7 @@ describe("scheduler", () => {
 
 describe("pruneOld", () => {
   it("removes old stories but keeps saved ones", async () => {
-    const db = createDb(":memory:");
-    db.update(topics).set({ enabled: true }).where(eq(topics.id, "world")).run();
+    await db.update(topics).set({ enabled: true }).where(eq(topics.id, "world"));
     const now = Date.parse("2026-12-10T12:00:00Z");
     const old = now - 20 * 86_400_000;
     // Items older than 14 days are skipped at ingest, so create the old stories through the 14-day window and age them.
@@ -261,11 +258,11 @@ describe("pruneOld", () => {
             : [],
       }),
     });
-    const [first] = db.select().from(stories).all();
-    setSaved(db, first.id, true, now);
-    patchState(db, first.id, { notes: "keep" }, now);
-    const result = pruneOld(db, now, 14);
+    const [first] = (await db.select().from(stories));
+    await setSaved(db, first.id, true, now);
+    await patchState(db, first.id, { notes: "keep" }, now);
+    const result = await pruneOld(db, now, 14);
     expect(result.stories).toBe(1);
-    expect(db.select().from(stories).all().map((s) => s.id)).toEqual([first.id]);
+    expect((await db.select().from(stories)).map((s) => s.id)).toEqual([first.id]);
   });
 });

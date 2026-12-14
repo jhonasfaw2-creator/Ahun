@@ -28,10 +28,10 @@ function coverageLine(card: StoryCard): string {
 }
 
 /** The morning brief: your top unread stories as email-safe HTML plus a plain-text twin. */
-export function buildDigest(db: Db, opts: { now?: number; tz: string; publicUrl: string; limit?: number }): Digest {
+export async function buildDigest(db: Db, opts: { now?: number; tz: string; publicUrl: string; limit?: number }): Promise<Digest> {
   const now = opts.now ?? Date.now();
   const limit = opts.limit ?? 10;
-  const cards = getToday(db, { now }).cards.slice(0, limit);
+  const cards = (await getToday(db, { now })).cards.slice(0, limit);
   const dateLabel = longDay(now, opts.tz);
   const link = (c: StoryCard) => `${opts.publicUrl}/story/${c.id}`;
 
