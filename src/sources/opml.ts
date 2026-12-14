@@ -1,0 +1,117 @@
+import { XMLParser } from "fast-xml-parser";
+import { eq } from "drizzle-orm";
+import type { Db } from "@/db/client";
+import { sources, topics } from "@/db/schema";
+import { cleanTitle, isHttpUrl } from "@/lib/text";
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Export every source, grouped by topic, as OPML 2.0. */
+export function buildOpml(db: Db, now = new Date()): string {
+  const allTopics = db.select().from(topics).orderBy(topics.position).all();
+  const allSources = db.select().from(sources).all();
+  const groups = allTopics
+    .map((t) => {
+      const list = allSources.filter((s) => s.topicId === t.id);
+      if (!list.length) return "";
+      const lines = list.map((s) => {
+        const attrs = [`type="rss"`, `text="${esc(s.name)}"`, `title="${esc(s.name)}"`, `xmlUrl="${esc(s.url)}"`];
+        if (s.siteUrl) attrs.push(`htmlUrl="${esc(s.siteUrl)}"`);
+        return `      <outline ${attrs.join(" ")}/>`;
+      });
+      return `    <outline text="${esc(t.name)}" title="${esc(t.name)}">\n${lines.join("\n")}\n    </outline>`;
+    })
+    .filter(Boolean);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Ahun sources</title>
+    <dateCreated>${now.toUTCString()}</dateCreated>
+  </head>
+  <body>
+${groups.join("\n")}
+  </body>
+</opml>
+`;
+}
+
+export interface OpmlEntry {
+  title: string;
+  xmlUrl: string;
+  htmlUrl?: string;
+}
+
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: "@_",
+  parseAttributeValue: false,
+  isArray: (name) => name === "outline",
+});
+
+/** Collect every outline that has an xmlUrl, however deeply nested. */
+export function parseOpml(text: string): OpmlEntry[] {
+  let doc: { opml?: { body?: { outline?: unknown[] } } };
+  try {
+    doc = parser.parse(text) as typeof doc;
+  } catch {
+    throw new Error("That file is not valid OPML.");
+  }
+  if (!doc.opml?.body) throw new Error("That file is not valid OPML.");
+
+  const out: OpmlEntry[] = [];
+  const walk = (nodes: unknown[] | undefined) => {
+    for (const n of nodes ?? []) {
+      const o = n as Record<string, unknown>;
+      const xmlUrl = typeof o["@_xmlUrl"] === "string" ? (o["@_xmlUrl"] as string) : "";
+      if (xmlUrl && isHttpUrl(xmlUrl)) {
+        const title = cleanTitle(String(o["@_title"] ?? o["@_text"] ?? xmlUrl));
+        out.push({ title, xmlUrl, htmlUrl: typeof o["@_htmlUrl"] === "string" ? (o["@_htmlUrl"] as string) : undefined });
+      }
+      if (Array.isArray(o.outline)) walk(o.outline);
+    }
+  };
+  walk(doc.opml.body.outline);
+  return out.slice(0, 500);
+}
+
+export interface ImportResult {
+  added: number;
+  skipped: number;
+  sourceIds: number[];
+}
+
+/** Add every feed in an OPML file to one topic. Existing URLs are skipped. */
+export function importOpml(db: Db, text: string, topicId: string, now = Date.now()): ImportResult {
+  const entries = parseOpml(text);
+  const result: ImportResult = { added: 0, skipped: 0, sourceIds: [] };
+  if (!db.select().from(topics).where(eq(topics.id, topicId)).get()) throw new Error("Unknown topic.");
+
+  db.transaction((tx) => {
+    for (const e of entries) {
+      const host = new URL(e.xmlUrl).hostname;
+      const kind = /youtube\.com$/i.test(host) && e.xmlUrl.includes("/feeds/videos.xml") ? "youtube" : /reddit\.com$/i.test(host) ? "reddit" : "rss";
+      const row = tx
+        .insert(sources)
+        .values({
+          topicId,
+          kind,
+          name: e.title.slice(0, 120),
+          url: e.xmlUrl,
+          siteUrl: e.htmlUrl && isHttpUrl(e.htmlUrl) ? e.htmlUrl : null,
+          type: kind === "youtube" ? "video" : kind === "reddit" ? "community" : "independent",
+          createdAt: now,
+        })
+        .onConflictDoNothing()
+        .returning({ id: sources.id })
+        .get();
+      if (row) {
+        result.added += 1;
+        result.sourceIds.push(row.id);
+      } else {
+        result.skipped += 1;
+      }
+    }
+    if (result.added) tx.update(topics).set({ enabled: true }).where(eq(topics.id, topicId)).run();
+  });
+  return result;
+}

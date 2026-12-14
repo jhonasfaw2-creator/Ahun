@@ -1,0 +1,22 @@
+# Run Ahun on your own server:
+#   1. cp .env.example .env   and set at least AHUN_PASSWORD, AHUN_TZ and AHUN_PUBLIC_URL
+#   2. docker compose up -d --build
+#   3. open http://localhost:3000
+services:
+  ahun:
+    build: .
+    image: ahun:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # The database path inside the container. Keep it on the volume below.
+      AHUN_DB_PATH: /data/ahun.db
+    volumes:
+      - ahun-data:/data
+
+volumes:
+  ahun-data:

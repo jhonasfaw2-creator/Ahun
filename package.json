@@ -1,0 +1,52 @@
+{
+  "name": "ahun",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ahun: an open-source, self-hostable news reader. Pick topics, get one finite daily feed.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "worker": "tsx --env-file-if-exists=.env src/worker/index.ts",
+    "ingest": "tsx --env-file-if-exists=.env scripts/ingest.ts",
+    "digest:preview": "tsx --env-file-if-exists=.env scripts/digest-preview.ts",
+    "verify-sources": "tsx --env-file-if-exists=.env scripts/verify-sources.ts",
+    "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
+    "db:generate": "drizzle-kit generate",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "seed-demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "@fontsource/noto-sans-ethiopic": "^5.3.1",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
+    "fast-xml-parser": "^5.12.1",
+    "next": "^16.5.1",
+    "nodemailer": "^10.6.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "undici": "^8.14.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,259 @@
+# Ahun architecture
+
+This document explains how Ahun is built, why it is built that way, and how the work was phased. It is written so that you can change the code without guessing.
+
+## 1. What Ahun is, in one paragraph
+
+Ahun is a single-user, self-hosted news reader. It pulls stories from feeds you choose, merges duplicate coverage into one story, ranks the stories, and shows a short finite list each day. A creator mode helps you turn a story into a spoken outline. Everything runs in one Node process on one SQLite file.
+
+## 2. System overview
+
+```
+                       ┌──────────────── Scheduler (every 30 min) ────────────────┐
+                       │  refresh feeds · email digest once a day · prune old data │
+                       └───────────────────────────────┬──────────────────────────┘
+                                                       │
+ sources ──► fetchers ──► normalizer ──► items ──► clusterer ──► stories
+ (RSS, Atom,   safe fetch     clean title,   (one row per       (one row per
+  YouTube,     conditional    summary,       article or         event, many
+  HN, Reddit)  GET, size cap  canonical URL  video)             items each)
+                                                       │
+                                                       ▼
+                                            query layer (getToday, getStory,
+                                            search, saved, posted)
+                                                       │
+                                                       ▼
+                                  Next.js Server Components ──► your browser (PWA)
+                                           ▲
+                                           │ server actions (save, read, add source, ...)
+                                           │
+                                  SQLite (WAL) ◄── personal state: read, saved, notes, outline, posted
+```
+
+One process serves the pages and runs the scheduler (`AHUN_EMBED_WORKER`, on by default in production). You can also run the scheduler as its own process with `npm run worker`. A lock row in the database stops two processes from refreshing at the same time.
+
+## 3. Stack
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Framework | Next.js 16 (App Router), React 19 | Server Components read the database directly, so there is no separate API to build or secure. Server actions handle every mutation. |
+| Language | TypeScript, strict | The query layer and the schema are shared by pages, scripts and tests. |
+| Database | SQLite (WAL mode) through `better-sqlite3` | Nothing to install, one file to back up, fast for one reader. |
+| ORM and migrations | Drizzle ORM and drizzle-kit | Type-safe queries and plain SQL migrations. Moving to Postgres later is a contained change. |
+| Styling | Tailwind CSS 4 with CSS variables | Design tokens live in one file, `src/app/globals.css`, and switch for dark mode. |
+| Fonts | Schibsted Grotesk (variable) and Noto Sans Ethiopic | A news typeface with a strong weight range, and correct rendering of አሁን. Both are self-hosted. |
+| Parsing | `fast-xml-parser` | RSS, Atom, RDF and JSON Feed. |
+| HTTP | `undici` | Needed for the guarded DNS lookup in the safe fetcher. |
+| Email | `nodemailer` | Any SMTP server. |
+| Validation | `zod` | Validates the AI reply before it reaches the interface. |
+| Tests | Vitest | 133 tests. Feeds are served from local fixture servers. |
+
+## 4. Phases
+
+The project was built in six phases. Each one ended with passing tests before the next began.
+
+| Phase | Scope | Result |
+| --- | --- | --- |
+| 0. Foundation | Project setup, schema, migrations, configuration, authentication | 9 tables, signed-cookie login, route guard |
+| 1. Ingestion | Topic packs, safe fetcher, parsers, source discovery, ingest run, retention | About 90 built-in sources, add-by-link, conditional GET, auto-pause of failing feeds |
+| 2. Stories | Clustering, ranking, query layer, personal state | Duplicate coverage merged, finite ranked feed, search |
+| 3. Interface | Design system, every page, navigation, PWA | Today, Story, Topics, Sources, Saved, Search, Posted, Digest, Settings, Login |
+| 4. Creator mode | Notes, outline generator, optional AI, posted tracker | Outlines with or without AI, streak |
+| 5. Digest and delivery | Scheduler, morning email, OPML, Docker, docs | One-container deployment |
+
+## 5. Data model
+
+All times are UTC milliseconds. They are formatted in `AHUN_TZ` only when shown.
+
+| Table | Holds |
+| --- | --- |
+| `topics` | The ten built-in topics: whether you follow each and how much of it you want (`boost`: 0.5, 1 or 1.6). |
+| `sources` | One row per feed: kind (`rss`, `youtube`, `hackernews`, `reddit`), country, type, weight, and fetch health (`etag`, `lastOkAt`, `lastError`, `failureCount`, `pausedAt`). |
+| `items` | One row per article or video, linked to its source and its story. |
+| `stories` | One row per event: headline, summary, image, first and last publication time, number of outlets, coverage weight, top Hacker News points. |
+| `story_state` | Your personal state for a story: saved, read, hidden, posted, notes, and the last generated outline as JSON. |
+| `keyword_rules` | Words to hide or boost. |
+| `settings` | Key and value pairs: feed size, last visit, digest settings. |
+| `ingest_runs` | A short history of refreshes, shown in Settings. |
+| `locks` | Cross-process locks, so the web process and a separate worker never refresh together. |
+
+Built-in topics and sources come from `src/packs/catalog.ts`. `syncPacks` makes the database match the catalog on every start. It never overwrites a choice you made (topic on or off, source on or off, weights).
+
+## 6. The pipeline
+
+### 6.1 Fetching
+
+`fetchSource` handles each kind of source:
+
+- **RSS, Atom, RDF, JSON Feed:** parsed by `parseFeed`. HTML or garbage raises `NotAFeedError`, which is reported as a failed source, never a crash.
+- **YouTube:** channel and playlist feeds. Items are marked as video.
+- **Hacker News:** the Algolia API, filtered by a minimum number of points per source.
+- **Reddit:** the subreddit `.rss`. When a post links to an article, Ahun uses the article address.
+
+Every request goes through the **safe fetcher** (`src/ingest/safe-fetch.ts`), because users can paste any address:
+
+- http and https only. No credentials inside URLs.
+- Private, loopback, link-local and cloud-metadata ranges are blocked, for IPv4, IPv6 and IPv4-mapped IPv6.
+- The check happens twice: on the address before connecting, and again inside a guarded DNS lookup at connect time, so a hostile DNS server cannot answer "public" first and "127.0.0.1" second.
+- Redirects are followed by hand, up to five, and each hop is checked again.
+- 12 second timeout. 3 MB cap, enforced while streaming. Text is decoded with the charset the server declares.
+- `AHUN_ALLOW_PRIVATE_FETCH=1` turns the guard off. It exists for tests and local fixtures and should never be set in production.
+
+Feeds are requested with `If-None-Match` and `If-Modified-Since`, so an unchanged feed costs almost nothing. A source that fails eight checks in a row is paused and shown under "Needs attention" on the Sources page.
+
+### 6.2 Normalizing
+
+`toItemRow` cleans titles (HTML tags, entities, the " - Outlet name" suffix), builds a short summary, strips tracking parameters from the address to get a canonical URL, and skips items older than 14 days or with titles shorter than four characters. Future dates are clamped to now.
+
+### 6.3 Clustering
+
+Same-event articles are merged by comparing titles. There are no embeddings and no external service.
+
+Each title becomes a set of weighted tokens. Capitalised words in the middle of the title, acronyms and numbers count as **entities** and weigh double. Two items are the same story when any of these holds:
+
+- they have the same canonical URL, or
+- they share at least 2 entities and 2 tokens, with weighted cosine similarity of at least 0.6, or
+- they share at least 1 entity and 3 tokens, with similarity of at least 0.5, or
+- they share at least 4 tokens, with similarity of at least 0.7.
+
+Only items in the same topic and within 72 hours of each other are compared. When a new item matches two existing stories, they are merged into one. The tests include generic headlines that must not merge ("Police arrest man after shooting" and "Police arrest woman after stabbing").
+
+*Trade-off:* title matching misses stories reworded beyond recognition, and rarely merges two different events with similar titles. That is the right side to err on for a reader that must never hide an event. If this proves too weak in practice, the `isSameStory` function is the single place to improve; an embedding model could be added behind it.
+
+### 6.4 Ranking
+
+```
+base      = (1 + 1.2 · ln(coverage) + 0.8 · log10(1 + HN points)) · freshness
+freshness = 0.5 ^ ((0.6 · hours since first report + 0.4 · hours since last update) / 14)
+score     = base · topic boost · keyword boost (×1.5 per matching word, capped at ×2.25)
+```
+
+`coverage` is the sum of the weights of the distinct outlets covering the story, so ten reports from one outlet count once. When the feed mixes topics, each story's rank blends its score against the best story overall (60%) and the best story in its own topic (40%), so one busy topic cannot take the whole list.
+
+### 6.5 Retention
+
+Stories older than 30 days are deleted daily, except saved stories, posted stories and stories with notes.
+
+## 7. The interface
+
+### 7.1 Design direction
+
+Ahun should feel like the start of a day: calm, clear and a little warm at the edges. It deliberately avoids the cream-paper-and-serif look that most reading apps use.
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| Paper | `#f2f4fa` dawn white | `#0c1022` navy |
+| Ink | `#12163a` deep indigo | `#eceffc` |
+| Sun (accent) | `#ffc21a` | `#ffca3a` |
+| Muted text | `#545a7e` | `#a3aacf` |
+| Line | `#dde1ef` | `#232a52` |
+| Link and focus | `#3a40c4` | `#a3acff` |
+
+The **sun yellow is rationed**. It marks only three things: the outlet that reported a story first, a story that is new since your last visit, and the toggles and ticks that mean "on". Because it is rare, it is read at a glance.
+
+Type is one family, Schibsted Grotesk. Headlines are 700 to 800 weight with tight tracking; body text is 400 with comfortable line height. The wordmark pairs አሁን in Noto Sans Ethiopic with "Ahun".
+
+### 7.2 The signature: the spread line
+
+Each story carries a thin timeline. There is one dot per outlet, placed where that outlet published, between the first report and now. The first outlet is a yellow dot with a ring. The solid line shows the period in which outlets published, the dotted line shows the quiet time since, and a tick marks now. A short line means the story just broke. A long dotted tail means it has gone quiet. It is drawn as plain SVG on the server (`src/components/spread-line.tsx`), with the layout logic (`layoutSpread`) tested separately: dots never overlap and never leave the line.
+
+The same idea appears twice more: the **day line** at the top of Today (one dot per story, filled as you read, ending at a sun that lights up when you finish) and the 28-day dots on the Posted page.
+
+### 7.3 Structure
+
+```
+Today          the finite feed, topic chips, "You're caught up"
+Story          headline, who covered it as a vertical timeline, Your post (creator mode)
+Topics         follow, and see more or less of each
+Sources        add by link, health, OPML import and export
+Saved          kept past the 30-day cleanup
+Search         the last 30 days
+Posted         streak and history
+Digest         preview and test email
+Settings       theme, feed size, keywords, digest, AI status, refresh history
+```
+
+Phones get a bottom bar (Today, Topics, Saved, Posted, Settings) and a search icon in the header. From 768 px up there is a sidebar instead. Content is one column, at most 42 rem wide.
+
+### 7.4 Interaction rules
+
+- Marking a story read or hiding it collapses the row and offers Undo. It does not reload the list underneath you.
+- Opening a story marks it read. You can undo that on the story page.
+- Switches and segmented controls change instantly and save in the background.
+- When a refresh that you started, or that was already running when you opened the page, finishes, the page reloads its data once. Nothing else moves the list.
+- Motion is limited to the sun rising at the end of the feed and direct feedback to your actions. Reduced-motion is respected.
+
+### 7.5 Accessibility
+
+Every tappable control has a target of at least 40 px. Focus is always visible. Switches and segmented controls use proper roles. The spread line has a text equivalent. Colour is never the only signal. The layout reflows down to 320 px without horizontal scrolling.
+
+### 7.6 Writing
+
+Plain verbs, sentence case, no filler. A button names what it does ("Add source", "Make a post"). Errors say what happened and what to do next, and do not apologise. Empty screens invite the next step.
+
+### 7.7 Installable and offline
+
+`public/sw.js` is a small hand-written service worker. Static assets are cache-first. Page navigations are network-first and each successful page is cached (up to 60), so a story you opened stays readable offline. Pages you never opened show a friendly offline screen. The sign-in page asks the worker to clear its caches, so a shared device keeps nothing after a different person signs in.
+
+## 8. Creator mode
+
+The outline lives in `src/creator/outline.ts`.
+
+- **Template path (no AI):** three hooks, key points built from the story summary (with a prompt where the text has nothing to quote), your notes as "Your take", a closing line, a caption with hashtags derived from the headline and topic, the sources to credit, and a spoken length estimate (about 2.6 words per second).
+- **AI path:** when a provider is configured, `callModel` (`src/creator/ai.ts`) sends the story and your notes. Supported: Anthropic, OpenAI, and any OpenAI-compatible server. The prompt marks all story text as untrusted data between delimiters. The reply must be JSON and is validated with zod. If the call fails, or the reply cannot be read, the template outline is returned with a notice that says what happened.
+- Your angle autosaves. The last outline is stored with the story, so it is there when you come back.
+
+## 9. Security notes
+
+- **Access:** one password (`AHUN_PASSWORD`), checked in constant time. A successful login sets an HMAC-signed, HTTP-only, same-site cookie valid for 30 days. Eight failed attempts in ten minutes lock the address out for the rest of the window. `src/proxy.ts` guards every page and API route except the sign-in page, the offline page, icons, the manifest and the service worker.
+- **Redirects after sign-in** accept only local paths.
+- **Outbound requests** go through the safe fetcher (section 6.1).
+- **Untrusted content:** feed text is stripped of HTML and rendered as plain text. Source links open with `rel="noopener noreferrer"`. The digest preview is a sandboxed iframe.
+- **Headers:** `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`.
+- **Not done:** a Content-Security-Policy, which would need a per-request nonce, and CSRF tokens beyond Next.js's built-in same-origin check for server actions. Neither matters for a single-user app behind a password, but add them if you ever open it to others.
+- **Secrets:** the AI key and the SMTP address stay on the server and never reach the browser. SMTP errors are shortened so a password inside the URL cannot leak into the interface.
+
+## 10. Engineering decisions
+
+| Decision | Why | Revisit when |
+| --- | --- | --- |
+| SQLite, not Postgres | Zero setup, one file, plenty for one reader. Prisma's engines could not be downloaded in the build environment, which settled the ORM question too. | You want several users or hosted multi-tenant use. Swap the Drizzle dialect and the client. |
+| Drizzle, not Prisma | Plain SQL migrations, no native engine, and the schema is just TypeScript. | Never, likely. |
+| No queue or message broker | A refresh every 30 minutes for one user does not need one. A lock row prevents overlap. | Refreshes take longer than the interval. |
+| Scheduler inside the web process | One container to run. | You scale the web tier horizontally. Then use `npm run worker` once. |
+| Title-based clustering | Explainable, fast, free, offline. | Real-world misses show up. |
+| Server Components and server actions, no REST API | Less code and less surface to secure. | You build a mobile app that needs an API. |
+| Cookie password, no user accounts | The product is personal. | Multi-user. |
+| Hand-written service worker | Small and fully understood. | You need background sync or push. |
+| `ignore-scripts=true` in `.npmrc` | npm would compile better-sqlite3 on every install even though it ships binaries, which needs a C++ toolchain and a download from nodejs.org. | A dependency that truly needs an install script is added. |
+| `output: standalone` only in Docker | `npm start` works unchanged for everyone else. | Never. |
+| AI is optional and bring-your-own-key | Keeps Ahun free to run and private. | Never. |
+
+## 11. Testing
+
+`npm test` runs 133 tests in under ten seconds. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, the query layer, authentication, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, and the spread line layout.
+
+Live feeds cannot be tested in a sandbox. `npm run verify-sources` does that on your machine.
+
+## 12. How to extend it
+
+**Add a topic or source.** Edit `src/packs/catalog.ts`. A source needs a `key`, `name`, `url`, `country` and `type`. Use `kind: "youtube"`, `"hackernews"` or `"reddit"` for those sources. Restart, and the database syncs. Run `npm run verify-sources` to check it.
+
+**Add a new kind of source** (for example Mastodon or a JSON API):
+
+1. Add the kind to the `kind` enum in `src/db/schema.ts` and generate a migration with `npm run db:generate`.
+2. Handle it in `fetchSource` (`src/ingest/fetchers.ts`) and return `RawItem[]`.
+3. Teach `planDiscovery` (`src/ingest/discover.ts`) to recognise pasted links for it.
+
+**Change how stories are ranked.** Edit `src/stories/rank.ts`. It is a pure function with a test.
+
+**Change the look.** Edit the tokens at the top of `src/app/globals.css`. Components read colours only through those variables.
+
+## 13. Ideas for a second version
+
+- Postgres support and multiple readers.
+- Embedding-based clustering behind `isSameStory`.
+- Facebook and X: neither offers a feed an individual can read without an account or paid API, so they are left out on purpose. Bluesky and Mastodon are the realistic social sources.
+- Push notifications for stories that cross a coverage threshold.
+- A browser extension to send any page to Ahun.
+- Video cards that open the platform's player in place.

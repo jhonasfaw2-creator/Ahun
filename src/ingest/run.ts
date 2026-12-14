@@ -1,0 +1,238 @@
+import { and, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { getDb, type Db } from "@/db/client";
+import { ingestRuns, items, sources, topics, type Source } from "@/db/schema";
+import { fetchSource, type FetchedSource } from "@/ingest/fetchers";
+import { toItemRow, type NewItemRow } from "@/ingest/normalize";
+import { describeError } from "@/ingest/safe-fetch";
+import { SETTING, acquireLock, isLocked, getNumberSetting, releaseLock, setSetting } from "@/lib/settings";
+import { hostOf } from "@/lib/text";
+import { clusterItems, refreshStory } from "@/stories/cluster";
+
+export const PAUSE_AFTER_FAILURES = 8;
+const LOCK_NAME = "ingest";
+const LOCK_TTL_MS = 15 * 60 * 1000;
+
+export interface IngestOptions {
+  db?: Db;
+  /** Only these sources (used right after adding one). Ignores the topic "enabled" flag. */
+  sourceIds?: number[];
+  trigger?: string;
+  now?: number;
+  concurrency?: number;
+  /** Delay between two requests to the same host. */
+  hostDelayMs?: number;
+  /** Replaceable for tests. */
+  fetcher?: (source: Source) => Promise<FetchedSource>;
+}
+
+export interface IngestResult {
+  skipped: boolean;
+  sourcesTotal: number;
+  sourcesOk: number;
+  sourcesFailed: number;
+  newItems: number;
+  storiesCreated: number;
+  storiesMerged: number;
+  errors: Array<{ sourceId: number; name: string; error: string }>;
+}
+
+const EMPTY: IngestResult = {
+  skipped: false,
+  sourcesTotal: 0,
+  sourcesOk: 0,
+  sourcesFailed: 0,
+  newItems: 0,
+  storiesCreated: 0,
+  storiesMerged: 0,
+  errors: [],
+};
+
+function selectSources(db: Db, sourceIds?: number[]): Source[] {
+  if (sourceIds?.length) return db.select().from(sources).where(inArray(sources.id, sourceIds)).all();
+  return db
+    .select({ s: sources })
+    .from(sources)
+    .innerJoin(topics, eq(sources.topicId, topics.id))
+    .where(and(eq(sources.enabled, true), eq(topics.enabled, true), isNull(sources.pausedAt)))
+    .all()
+    .map((r) => r.s);
+}
+
+/** Insert new items for one source; returns the ids of rows that were actually new. */
+function storeItems(db: Db, source: Source, rows: NewItemRow[], now: number): { newIds: number[]; touchedStories: number[] } {
+  const cutoff = now - 30 * 24 * 60 * 60 * 1000;
+  const seen = new Set(
+    db
+      .select({ c: items.canonicalUrl })
+      .from(items)
+      .where(and(eq(items.sourceId, source.id), gte(items.publishedAt, cutoff)))
+      .all()
+      .map((r) => r.c),
+  );
+  const newIds: number[] = [];
+  const touched = new Set<number>();
+
+  db.transaction((tx) => {
+    for (const row of rows) {
+      // Same article under a new GUID from the same feed: skip.
+      if (seen.has(row.canonicalUrl)) {
+        if (source.kind === "hackernews" && row.points > 0) {
+          const existing = tx
+            .select({ id: items.id, storyId: items.storyId, points: items.points })
+            .from(items)
+            .where(and(eq(items.sourceId, source.id), eq(items.guid, row.guid)))
+            .get();
+          if (existing && existing.points < row.points) {
+            tx.update(items).set({ points: row.points }).where(eq(items.id, existing.id)).run();
+            if (existing.storyId) touched.add(existing.storyId);
+          }
+        }
+        continue;
+      }
+      seen.add(row.canonicalUrl);
+      const inserted = tx.insert(items).values(row).onConflictDoNothing().returning({ id: items.id }).get();
+      if (inserted) newIds.push(inserted.id);
+    }
+  });
+  return { newIds, touchedStories: [...touched] };
+}
+
+function recordFailure(db: Db, source: Source, err: unknown, now: number): string {
+  const message = describeError(err);
+  const failures = source.failureCount + 1;
+  db.update(sources)
+    .set({
+      lastFetchedAt: now,
+      lastError: message.slice(0, 300),
+      failureCount: failures,
+      pausedAt: failures >= PAUSE_AFTER_FAILURES ? now : source.pausedAt,
+    })
+    .where(eq(sources.id, source.id))
+    .run();
+  return message;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Fetch sources, store new items, cluster them into stories. Safe to call from several processes. */
+export async function ingestAll(opts: IngestOptions = {}): Promise<IngestResult> {
+  const db = opts.db ?? getDb();
+  const fetcher = opts.fetcher ?? fetchSource;
+  const now = opts.now ?? Date.now();
+  const owner = `${process.pid}:${Math.random().toString(36).slice(2, 8)}`;
+
+  if (!acquireLock(db, LOCK_NAME, LOCK_TTL_MS, owner, now)) return { ...EMPTY, skipped: true };
+
+  const run = db
+    .insert(ingestRuns)
+    .values({ startedAt: now, trigger: opts.trigger ?? "manual" })
+    .returning({ id: ingestRuns.id })
+    .get();
+  const result: IngestResult = { ...EMPTY, errors: [] };
+
+  try {
+    const list = selectSources(db, opts.sourceIds);
+    result.sourcesTotal = list.length;
+
+    // One queue per host so we are polite, several hosts in parallel.
+    const byHost = new Map<string, Source[]>();
+    for (const s of list) (byHost.get(hostOf(s.url)) ?? byHost.set(hostOf(s.url), []).get(hostOf(s.url))!).push(s);
+    const queues = [...byHost.values()];
+
+    const allNew: number[] = [];
+    const touchedStories = new Set<number>();
+    const delay = opts.hostDelayMs ?? 150;
+
+    const processOne = async (source: Source) => {
+      try {
+        const fetched = await fetcher(source);
+        if (fetched.notModified) {
+          db.update(sources).set({ lastFetchedAt: now, lastOkAt: now, lastError: null, failureCount: 0 }).where(eq(sources.id, source.id)).run();
+          result.sourcesOk += 1;
+          return;
+        }
+        const rows = fetched.items.map((raw) => toItemRow(raw, source, now)).filter((r): r is NewItemRow => r !== null);
+        const stored = storeItems(db, source, rows, now);
+        allNew.push(...stored.newIds);
+        stored.touchedStories.forEach((id) => touchedStories.add(id));
+        db.update(sources)
+          .set({
+            lastFetchedAt: now,
+            lastOkAt: now,
+            lastError: null,
+            failureCount: 0,
+            pausedAt: null,
+            etag: fetched.etag ?? null,
+            lastModified: fetched.lastModified ?? null,
+          })
+          .where(eq(sources.id, source.id))
+          .run();
+        result.sourcesOk += 1;
+      } catch (err) {
+        const message = recordFailure(db, source, err, now);
+        result.sourcesFailed += 1;
+        result.errors.push({ sourceId: source.id, name: source.name, error: message });
+      }
+    };
+
+    const workers = Math.max(1, Math.min(opts.concurrency ?? 8, queues.length || 1));
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: workers }, async () => {
+        while (next < queues.length) {
+          const queue = queues[next++];
+          for (let i = 0; i < queue.length; i++) {
+            if (i > 0 && delay > 0) await sleep(delay);
+            await processOne(queue[i]);
+          }
+        }
+      }),
+    );
+
+    result.newItems = allNew.length;
+    const clustered = clusterItems(db, allNew, now);
+    result.storiesCreated = clustered.created;
+    result.storiesMerged = clustered.merged;
+    for (const id of touchedStories) refreshStory(db, id, now);
+
+    setSetting(db, SETTING.lastIngestAt, String(Date.now()));
+  } finally {
+    db.update(ingestRuns)
+      .set({
+        finishedAt: Date.now(),
+        sourcesTotal: result.sourcesTotal,
+        sourcesOk: result.sourcesOk,
+        sourcesFailed: result.sourcesFailed,
+        newItems: result.newItems,
+      })
+      .where(eq(ingestRuns.id, run.id))
+      .run();
+    releaseLock(db, LOCK_NAME, owner);
+  }
+  return result;
+}
+
+export function isIngesting(db: Db = getDb()): boolean {
+  return isLocked(db, LOCK_NAME);
+}
+
+/** Start an ingest in the background without waiting for it. */
+export function kickIngest(trigger = "manual", sourceIds?: number[]): void {
+  void ingestAll({ trigger, sourceIds }).catch((err) => console.error("[ahun] ingest failed:", err));
+}
+
+/** Kick a background ingest when the last one is older than maxAgeMin. */
+export function ingestIfStale(maxAgeMin: number, db: Db = getDb()): boolean {
+  const last = getNumberSetting(db, SETTING.lastIngestAt, 0);
+  if (Date.now() - last < maxAgeMin * 60 * 1000 || isIngesting(db)) return false;
+  kickIngest("stale");
+  return true;
+}
+
+export function resetStaleFailures(db: Db, now = Date.now()): void {
+  // Sources paused long ago get another chance.
+  db.update(sources)
+    .set({ pausedAt: null, failureCount: PAUSE_AFTER_FAILURES - 2 })
+    .where(and(lt(sources.pausedAt, now - 7 * 24 * 60 * 60 * 1000)))
+    .run();
+}

@@ -1,0 +1,87 @@
+import type { Source } from "@/db/schema";
+import { parseFeed, NotAFeedError, type RawItem } from "@/ingest/parse";
+import { safeFetch } from "@/ingest/safe-fetch";
+import { hostOf, isHttpUrl } from "@/lib/text";
+
+export interface FetchedSource {
+  notModified: boolean;
+  items: RawItem[];
+  etag?: string | null;
+  lastModified?: string | null;
+  title?: string;
+}
+
+const MAX_ITEMS_PER_FEED = 60;
+
+function sourceConfig(source: Pick<Source, "config">): Record<string, unknown> {
+  try {
+    return JSON.parse(source.config) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+/** Hacker News front page through the Algolia API (one request instead of sixty). */
+async function fetchHackerNews(source: Source): Promise<FetchedSource> {
+  const res = await safeFetch(source.url, { headers: { accept: "application/json" } });
+  let json: { hits?: Array<Record<string, unknown>> };
+  try {
+    json = JSON.parse(res.body) as typeof json;
+  } catch {
+    throw new NotAFeedError("Hacker News returned something that is not JSON");
+  }
+  const minPoints = Number(sourceConfig(source).minPoints ?? 0);
+  const items: RawItem[] = [];
+  for (const hit of json.hits ?? []) {
+    const id = String(hit.objectID ?? "");
+    const title = String(hit.title ?? hit.story_title ?? "");
+    const points = Number(hit.points ?? 0);
+    if (!id || !title || points < minPoints) continue;
+    const comments = Number(hit.num_comments ?? 0);
+    const discussion = `https://news.ycombinator.com/item?id=${id}`;
+    const url = typeof hit.url === "string" && isHttpUrl(hit.url) ? hit.url : discussion;
+    items.push({
+      guid: id,
+      url,
+      title,
+      summary: `${points} points and ${comments} comments on Hacker News.`,
+      author: typeof hit.author === "string" ? hit.author : undefined,
+      publishedAt: Number(hit.created_at_i) ? Number(hit.created_at_i) * 1000 : undefined,
+      points,
+      commentsUrl: discussion,
+    });
+  }
+  return { notModified: false, items: items.slice(0, MAX_ITEMS_PER_FEED) };
+}
+
+/** Reddit posts usually link to an article; use that link so it clusters with the real story. */
+function redditPostProcess(items: RawItem[]): RawItem[] {
+  return items.map((item) => {
+    const m = item.html?.match(/<a[^>]+href=["']([^"']+)["'][^>]*>\s*\[link\]\s*<\/a>/i);
+    const external = m?.[1]?.replace(/&amp;/g, "&");
+    if (external && isHttpUrl(external) && !/(^|\.)reddit\.com$|(^|\.)redd\.it$/i.test(hostOf(external))) {
+      return { ...item, url: external, commentsUrl: item.url };
+    }
+    return { ...item, commentsUrl: item.url };
+  });
+}
+
+export async function fetchSource(source: Source): Promise<FetchedSource> {
+  if (source.kind === "hackernews") return fetchHackerNews(source);
+
+  const headers: Record<string, string> = {};
+  if (source.etag) headers["if-none-match"] = source.etag;
+  if (source.lastModified) headers["if-modified-since"] = source.lastModified;
+
+  const res = await safeFetch(source.url, { headers });
+  if (res.notModified) return { notModified: true, items: [] };
+
+  const parsed = parseFeed(res.body);
+  let items = parsed.items
+    .slice()
+    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+    .slice(0, MAX_ITEMS_PER_FEED);
+  if (source.kind === "reddit") items = redditPostProcess(items);
+
+  return { notModified: false, items, etag: res.etag, lastModified: res.lastModified, title: parsed.title };
+}
