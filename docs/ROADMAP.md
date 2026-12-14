@@ -27,7 +27,7 @@ Progress bars are updated with `npm run progress` (added in phase 0).
 
 Make sure what we have actually works before we build on it.
 
-- [ ] Install dependencies, `npm test` and `npm run typecheck` pass on this machine
+- [x] Install dependencies, `npm test` and `npm run typecheck` pass on this machine
 - [ ] App runs locally (`npm run dev`) and with the demo data
 - [ ] `npm run verify-sources`: fix or remove every failing built-in feed
 - [ ] `npm run progress` script that updates the bars in this file
