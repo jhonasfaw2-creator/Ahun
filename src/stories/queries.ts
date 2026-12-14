@@ -81,10 +81,10 @@ const chunk = <T,>(list: T[], size = 400): T[][] => {
   return out;
 };
 
-function loadItems(db: Db, storyIds: number[]): Map<number, LoadedItem[]> {
+async function loadItems(db: Db, storyIds: number[]): Promise<Map<number, LoadedItem[]>> {
   const byStory = new Map<number, LoadedItem[]>();
   for (const ids of chunk(storyIds)) {
-    const rows = db
+    const rows = await db
       .select({
         storyId: items.storyId,
         title: items.title,
@@ -101,8 +101,7 @@ function loadItems(db: Db, storyIds: number[]): Map<number, LoadedItem[]> {
       .from(items)
       .innerJoin(sources, eq(items.sourceId, sources.id))
       .where(inArray(items.storyId, ids))
-      .orderBy(items.publishedAt)
-      .all();
+      .orderBy(items.publishedAt, items.id);
     for (const r of rows) {
       if (r.storyId === null) continue;
       (byStory.get(r.storyId) ?? byStory.set(r.storyId, []).get(r.storyId)!).push(r as LoadedItem);
@@ -111,13 +110,13 @@ function loadItems(db: Db, storyIds: number[]): Map<number, LoadedItem[]> {
   return byStory;
 }
 
-function rowsFor(db: Db, where: ReturnType<typeof and> | undefined): Row[] {
+async function rowsFor(db: Db, where: ReturnType<typeof and> | undefined): Promise<Row[]> {
   return db
     .select({ story: stories, state: storyState })
     .from(stories)
     .leftJoin(storyState, eq(storyState.storyId, stories.id))
     .where(where)
-    .all();
+    .orderBy(stories.id);
 }
 
 function ruleMatcher(rules: KeywordRule[], action: "mute" | "boost"): Array<(text: string) => boolean> {
@@ -188,19 +187,19 @@ function toCard(row: Row, loaded: LoadedItem[], o: BuildOptions): StoryCard | nu
 }
 
 /** Stories created after this moment count as "new". It is the start of your previous visit. */
-function sinceLastVisit(db: Db, now: number): number {
-  const last = getNumberSetting(db, SETTING.lastVisitAt, 0);
+async function sinceLastVisit(db: Db, now: number): Promise<number> {
+  const last = await getNumberSetting(db, SETTING.lastVisitAt, 0);
   // Coming back after a break: everything since you left is new, even before this visit is recorded.
   if (last > 0 && now - last > SESSION_GAP_MS) return last;
   return getNumberSetting(db, SETTING.prevVisitAt, 0);
 }
 
-function context(db: Db, now: number, enabledSourcesOnly: boolean) {
-  const allTopics = db.select().from(topics).all();
-  const rules = db.select().from(keywordRules).all();
+async function context(db: Db, now: number, enabledSourcesOnly: boolean) {
+  const allTopics = await db.select().from(topics).orderBy(topics.position, topics.id);
+  const rules = await db.select().from(keywordRules).orderBy(keywordRules.id);
   const opts: BuildOptions = {
     now,
-    prevVisitAt: sinceLastVisit(db, now),
+    prevVisitAt: await sinceLastVisit(db, now),
     enabledSourcesOnly,
     topicNames: new Map(allTopics.map((t) => [t.id, t.name])),
     topicBoost: new Map(allTopics.map((t) => [t.id, t.boost])),
@@ -219,18 +218,18 @@ export interface TodayOptions {
 }
 
 /** The finite daily feed: the top unread stories across the topics you follow. */
-export function getToday(db: Db, options: TodayOptions = {}): TodayView {
+export async function getToday(db: Db, options: TodayOptions = {}): Promise<TodayView> {
   const now = options.now ?? Date.now();
   const view = options.view ?? "today";
-  const { allTopics, rules, opts } = context(db, now, true);
+  const { allTopics, rules, opts } = await context(db, now, true);
   const enabled = allTopics.filter((t) => t.enabled);
   const enabledIds = enabled.map((t) => t.id);
   const empty: TodayView = { cards: [], unreadTotal: 0, hasMore: false, readCount: 0, newCount: 0, topics: [], enabledTopicCount: enabled.length };
   if (!enabledIds.length) return empty;
 
-  const feedSize = getNumberSetting(db, SETTING.feedSize, DEFAULT_FEED_SIZE);
-  const rows = rowsFor(db, and(inArray(stories.topicId, enabledIds), gte(stories.lastAt, now - (view === "read" ? 3 * TODAY_WINDOW_MS : TODAY_WINDOW_MS))));
-  const loaded = loadItems(db, rows.map((r) => r.story.id));
+  const feedSize = await getNumberSetting(db, SETTING.feedSize, DEFAULT_FEED_SIZE);
+  const rows = await rowsFor(db, and(inArray(stories.topicId, enabledIds), gte(stories.lastAt, now - (view === "read" ? 3 * TODAY_WINDOW_MS : TODAY_WINDOW_MS))));
+  const loaded = await loadItems(db, rows.map((r) => r.story.id));
   const muters = ruleMatcher(rules, "mute");
 
   const all: StoryCard[] = [];
@@ -302,21 +301,20 @@ export interface StoryDetail {
   postedAt: number | null;
 }
 
-export function getStory(db: Db, id: number, now = Date.now()): StoryDetail | null {
-  const row = rowsFor(db, eq(stories.id, id))[0];
+export async function getStory(db: Db, id: number, now = Date.now()): Promise<StoryDetail | null> {
+  const [row] = await rowsFor(db, eq(stories.id, id));
   if (!row) return null;
-  const { opts } = context(db, now, false);
-  const loaded = loadItems(db, [id]);
+  const { opts } = await context(db, now, false);
+  const loaded = await loadItems(db, [id]);
   const card = toCard(row, loaded.get(id) ?? [], opts);
   if (!card) return null;
 
-  const itemRows = db
+  const itemRows = await db
     .select({ item: items, source: sources })
     .from(items)
     .innerJoin(sources, eq(items.sourceId, sources.id))
     .where(eq(items.storyId, id))
-    .orderBy(items.publishedAt)
-    .all();
+    .orderBy(items.publishedAt, items.id);
 
   return {
     card,
@@ -345,20 +343,20 @@ export function getStory(db: Db, id: number, now = Date.now()): StoryDetail | nu
 // Saved, posted, search
 // ---------------------------------------------------------------------------
 
-function cardsFor(db: Db, rows: Row[], now: number): StoryCard[] {
-  const { opts } = context(db, now, false);
-  const loaded = loadItems(db, rows.map((r) => r.story.id));
+async function cardsFor(db: Db, rows: Row[], now: number): Promise<StoryCard[]> {
+  const { opts } = await context(db, now, false);
+  const loaded = await loadItems(db, rows.map((r) => r.story.id));
   return rows.map((r) => toCard(r, loaded.get(r.story.id) ?? [], opts)).filter((c): c is StoryCard => c !== null);
 }
 
-export function getSaved(db: Db, now = Date.now()): StoryCard[] {
-  const rows = rowsFor(db, isNotNull(storyState.savedAt)).sort((a, b) => (b.state?.savedAt ?? 0) - (a.state?.savedAt ?? 0));
+export async function getSaved(db: Db, now = Date.now()): Promise<StoryCard[]> {
+  const rows = (await rowsFor(db, isNotNull(storyState.savedAt))).sort((a, b) => (b.state?.savedAt ?? 0) - (a.state?.savedAt ?? 0));
   return cardsFor(db, rows, now);
 }
 
-export function getPosted(db: Db, now = Date.now()): Array<StoryCard & { postedAt: number }> {
-  const rows = rowsFor(db, isNotNull(storyState.postedAt)).sort((a, b) => (b.state?.postedAt ?? 0) - (a.state?.postedAt ?? 0));
-  return cardsFor(db, rows, now).map((c) => ({ ...c, postedAt: rows.find((r) => r.story.id === c.id)?.state?.postedAt ?? 0 }));
+export async function getPosted(db: Db, now = Date.now()): Promise<Array<StoryCard & { postedAt: number }>> {
+  const rows = (await rowsFor(db, isNotNull(storyState.postedAt))).sort((a, b) => (b.state?.postedAt ?? 0) - (a.state?.postedAt ?? 0));
+  return (await cardsFor(db, rows, now)).map((c) => ({ ...c, postedAt: rows.find((r) => r.story.id === c.id)?.state?.postedAt ?? 0 }));
 }
 
 function likePattern(term: string): string {
@@ -375,21 +373,22 @@ export function parseQuery(q: string): string[] {
 }
 
 /** Search every story we still have, newest first. Every word must appear in a headline or summary. */
-export function searchStories(db: Db, q: string, now = Date.now(), limit = 60): StoryCard[] {
+export async function searchStories(db: Db, q: string, now = Date.now(), limit = 60): Promise<StoryCard[]> {
   const terms = parseQuery(q);
   if (!terms.length) return [];
-  const conditions = terms.map((t) => sql`lower(${items.title} || ' ' || ${items.summary}) like ${likePattern(t)} escape '\\'`);
-  const hits = db
-    .selectDistinct({ storyId: items.storyId })
-    .from(items)
-    .where(and(isNotNull(items.storyId), ...conditions))
-    .limit(400)
-    .all()
-    .map((r) => r.storyId as number);
+  // ILIKE: Postgres LIKE is case-sensitive, SQLite's was not (for ASCII).
+  const conditions = terms.map((t) => sql`(${items.title} || ' ' || ${items.summary}) ilike ${likePattern(t)} escape '\\'`);
+  const hits = (
+    await db
+      .selectDistinct({ storyId: items.storyId })
+      .from(items)
+      .where(and(isNotNull(items.storyId), ...conditions))
+      .limit(400)
+  ).map((r) => r.storyId as number);
   if (!hits.length) return [];
 
-  const rows = chunk(hits).flatMap((ids) => rowsFor(db, inArray(stories.id, ids)));
-  return cardsFor(db, rows, now)
+  const rows = (await Promise.all(chunk(hits).map((ids) => rowsFor(db, inArray(stories.id, ids))))).flat();
+  return (await cardsFor(db, rows, now))
     .sort((a, b) => b.lastAt - a.lastAt)
     .slice(0, limit);
 }
