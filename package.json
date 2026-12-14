@@ -20,7 +20,8 @@
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "seed-demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts"
+    "seed-demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts",
+    "progress": "tsx scripts/progress.ts"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
