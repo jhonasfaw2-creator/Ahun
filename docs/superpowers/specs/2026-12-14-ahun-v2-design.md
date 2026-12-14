@@ -162,4 +162,10 @@ Each phase ends with passing tests and a usable app. Progress is tracked in `doc
 
 1. Monthly budget for hosting and AI at launch.
 2. Free vs Pro: which features are paid.
-3. Domain name and brand (is "Ahun" final, is a domain secured).
+3. Domain name (is one secured).
+
+## 13. Decided by the owner
+
+- The product name is **Ahun** (አሁን), final. (2026-12-14)
+- One hosted app for everyone (approach B). (2026-12-14)
+- Global product; Ethiopia is the launch market and one country filter among all. (2026-12-14)
