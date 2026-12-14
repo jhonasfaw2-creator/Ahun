@@ -1,7 +1,7 @@
-import { getDb, type Db } from "@/db/client";
-import { getDigestConfig, sendDigest, type SendResult } from "@/digest/send";
+import type { Db } from "@/db/client";
+import { getDigestConfig, type SendResult } from "@/digest/send";
 import { pruneOld } from "@/ingest/prune";
-import { ingestAll, type IngestResult } from "@/ingest/run";
+import type { IngestResult } from "@/ingest/run";
 import { cfg } from "@/lib/env";
 import { SETTING, getNumberSetting, getSetting, setSetting } from "@/lib/settings";
 import { localDate, localMinutes, parseClock } from "@/lib/time";
@@ -62,38 +62,4 @@ export async function runDueTasks(db: Db, now: number, deps: TickDeps): Promise<
     await setSetting(db, SETTING.lastPruneDate, today);
     if (p.stories || p.items) deps.log(`prune: removed ${p.stories} stories and ${p.items} items`);
   }
-}
-
-const globalRef = globalThis as unknown as { __ahunScheduler?: NodeJS.Timeout };
-
-/** Start the background loop. Returns a function that stops it. */
-export function startScheduler(db: Db = getDb(), tickMs = 60_000): () => void {
-  if (globalRef.__ahunScheduler) return () => undefined; // already running in this process
-  let busy = false;
-  const log = (msg: string) => console.log(`[ahun] ${msg}`);
-  const deps: TickDeps = {
-    ingest: (trigger) => ingestAll({ db, trigger }),
-    send: () => sendDigest(db),
-    log,
-  };
-  const tick = async () => {
-    if (busy) return;
-    busy = true;
-    try {
-      await runDueTasks(db, Date.now(), deps);
-    } catch (err) {
-      console.error("[ahun] scheduler error:", err);
-    } finally {
-      busy = false;
-    }
-  };
-  const first = setTimeout(tick, 5_000);
-  const timer = setInterval(tick, tickMs);
-  globalRef.__ahunScheduler = timer;
-  log(`scheduler started (refresh every ${cfg().ingestIntervalMin} min, time zone ${cfg().tz})`);
-  return () => {
-    clearTimeout(first);
-    clearInterval(timer);
-    globalRef.__ahunScheduler = undefined;
-  };
 }

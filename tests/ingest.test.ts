@@ -177,3 +177,19 @@ describe("ingestAll", () => {
     expect(r.errors[0].error).toMatch(/web page, not a feed/);
   });
 });
+
+describe("isIngesting", () => {
+  it("counts a queued refresh until it finishes or goes stale", async () => {
+    const { isIngesting } = await import("@/ingest/run");
+    const { SETTING, setSetting } = await import("@/lib/settings");
+    const now = 1_800_000_000_000;
+    expect(await isIngesting(db, now)).toBe(false);
+    await setSetting(db, SETTING.ingestQueuedAt, String(now - 1000));
+    expect(await isIngesting(db, now)).toBe(true);
+    await setSetting(db, SETTING.lastIngestAt, String(now - 500));
+    expect(await isIngesting(db, now)).toBe(false);
+    await setSetting(db, SETTING.ingestQueuedAt, String(now - 10 * 60 * 1000));
+    await setSetting(db, SETTING.lastIngestAt, String(now - 20 * 60 * 1000));
+    expect(await isIngesting(db, now)).toBe(false);
+  });
+});

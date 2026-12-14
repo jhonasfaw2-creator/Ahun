@@ -1,5 +1,6 @@
 import { and, eq, gte, inArray, isNull, lt } from "drizzle-orm";
-import { getDb, type Db } from "@/db/client";
+import { getDb, MEMORY_URL, type Db } from "@/db/client";
+import { cfg } from "@/lib/env";
 import { ingestRuns, items, sources, topics, type Source } from "@/db/schema";
 import { fetchSource, type FetchedSource } from "@/ingest/fetchers";
 import { toItemRow, type NewItemRow } from "@/ingest/normalize";
@@ -211,13 +212,32 @@ export async function ingestAll(opts: IngestOptions = {}): Promise<IngestResult>
   return result;
 }
 
-export function isIngesting(db: Db = getDb()): Promise<boolean> {
-  return isLocked(db, LOCK_NAME);
+/** How long a queued refresh counts as "refreshing" before a worker picks it up. */
+const QUEUED_GRACE_MS = 2 * 60 * 1000;
+
+/** True while a refresh runs, or was queued recently and has not finished yet. */
+export async function isIngesting(db: Db = getDb(), now = Date.now()): Promise<boolean> {
+  if (await isLocked(db, LOCK_NAME, now)) return true;
+  const queuedAt = await getNumberSetting(db, SETTING.ingestQueuedAt, 0);
+  const lastAt = await getNumberSetting(db, SETTING.lastIngestAt, 0);
+  return queuedAt > lastAt && now - queuedAt < QUEUED_GRACE_MS;
 }
 
-/** Start an ingest in the background without waiting for it. */
+/**
+ * Start a refresh in the background without waiting for it: queued as a pg-boss job for the worker.
+ * With the in-process test database (memory://) there is no queue, so it runs here.
+ */
 export function kickIngest(trigger = "manual", sourceIds?: number[]): void {
-  void ingestAll({ trigger, sourceIds }).catch((err) => console.error("[ahun] ingest failed:", err));
+  const run = async () => {
+    if (cfg().databaseUrl === MEMORY_URL) {
+      await ingestAll({ trigger, sourceIds });
+      return;
+    }
+    await setSetting(getDb(), SETTING.ingestQueuedAt, String(Date.now()));
+    const { enqueueIngest } = await import("@/worker/boss");
+    await enqueueIngest(trigger, sourceIds);
+  };
+  void run().catch((err) => console.error("[ahun] could not start a refresh:", err instanceof Error ? err.message : err));
 }
 
 /** Kick a background ingest when the last one is older than maxAgeMin. */

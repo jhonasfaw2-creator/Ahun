@@ -60,7 +60,7 @@ export function cfg(): Config {
     secret: e.AHUN_SECRET ?? "",
     tz: e.AHUN_TZ || "UTC",
     ingestIntervalMin: int(e.AHUN_INGEST_INTERVAL_MIN, 30, 5),
-    embedWorker: embed ?? e.NODE_ENV === "production",
+    embedWorker: embed ?? true,
     digestTime: /^\d{2}:\d{2}$/.test(e.DIGEST_TIME ?? "") ? (e.DIGEST_TIME as string) : "07:30",
     digestTo: e.DIGEST_TO ?? "",
     smtpUrl: e.SMTP_URL ?? "",

@@ -23,6 +23,8 @@ export const SETTING = {
   lastVisitAt: "lastVisitAt",
   prevVisitAt: "prevVisitAt",
   lastIngestAt: "lastIngestAt",
+  /** When a refresh was last queued for the worker. */
+  ingestQueuedAt: "ingestQueuedAt",
   lastDigestDate: "lastDigestDate",
   lastPruneDate: "lastPruneDate",
   digestEnabled: "digestEnabled",
