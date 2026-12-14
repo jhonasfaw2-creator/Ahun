@@ -2,7 +2,26 @@
 #   1. cp .env.example .env   and set at least AHUN_PASSWORD, AHUN_TZ and AHUN_PUBLIC_URL
 #   2. docker compose up -d --build
 #   3. open http://localhost:3000
+# For development, start only the database: docker compose up -d postgres
 services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ahun
+      POSTGRES_PASSWORD: ahun
+      POSTGRES_DB: ahun
+    ports:
+      # Only reachable from this machine. 5433 so it does not clash with another local Postgres on 5432.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ahun -d ahun"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   ahun:
     build: .
     image: ahun:latest
@@ -13,10 +32,10 @@ services:
       - path: .env
         required: false
     environment:
-      # The database path inside the container. Keep it on the volume below.
-      AHUN_DB_PATH: /data/ahun.db
-    volumes:
-      - ahun-data:/data
+      AHUN_DATABASE_URL: postgres://ahun:ahun@postgres:5432/ahun
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
-  ahun-data:
+  pg-data:
