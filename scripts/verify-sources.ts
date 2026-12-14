@@ -1,4 +1,5 @@
-import { closeDb, getDb } from "@/db/client";
+import { closeDb } from "@/db/client";
+import { readyDb } from "@/db/ready";
 import { sources, topics } from "@/db/schema";
 import { fetchSource } from "@/ingest/fetchers";
 import { describeError } from "@/ingest/safe-fetch";
@@ -9,12 +10,12 @@ const args = process.argv.slice(2);
 const topicFilter = args.includes("--topic") ? args[args.indexOf("--topic") + 1] : undefined;
 const includeCustom = args.includes("--all");
 
-const db = getDb();
-const names = new Map(db.select().from(topics).all().map((t) => [t.id, t.name]));
-const list = db
+const db = await readyDb();
+const names = new Map((await db.select().from(topics)).map((t) => [t.id, t.name]));
+const list = (await db
   .select()
   .from(sources)
-  .all()
+  )
   .filter((s) => (includeCustom || s.builtin) && (!topicFilter || s.topicId === topicFilter));
 
 console.log(`Checking ${list.length} sources...\n`);
@@ -51,5 +52,5 @@ console.log(`\n${results.length - bad.length}/${results.length} sources work.`);
 if (bad.length) {
   console.log("To fix a failing built-in source, update its URL in src/packs/catalog.ts (or turn it off on the Sources page).");
 }
-closeDb();
+await closeDb();
 process.exit(bad.length ? 1 : 0);

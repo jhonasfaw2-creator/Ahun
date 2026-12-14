@@ -27,16 +27,16 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const view = sp.view === "read" ? "read" : "today";
   const more = Math.min(Math.max(Number.parseInt(sp.more ?? "0", 10) || 0, 0), 12);
 
-  let data = getToday(db, { view, more, now });
+  let data = await getToday(db, { view, more, now });
   if (data.enabledTopicCount === 0) {
-    const all = db.select().from(topics).orderBy(topics.position).all();
+    const all = (await db.select().from(topics).orderBy(topics.position));
     return <Onboarding topics={all} defaults={DEFAULT_TOPIC_IDS} complain={sp.pick === "none"} />;
   }
 
   const topic = data.topics.some((t) => t.id === sp.topic) ? sp.topic : undefined;
-  if (topic) data = getToday(db, { view, more, now, topic });
+  if (topic) data = await getToday(db, { view, more, now, topic });
 
-  const ingesting = isIngesting(db);
+  const ingesting = await isIngesting(db);
   const href = (params: Record<string, string | number | undefined>) => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "" && v !== 0) q.set(k, String(v));

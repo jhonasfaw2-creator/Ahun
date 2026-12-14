@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Saved" };
 
 export default async function SavedPage() {
   const now = Date.now();
-  const cards = getSaved(getDb(), now);
+  const cards = await getSaved(getDb(), now);
   return (
     <>
       <PageHeader title="Saved">{cards.length ? `${plural(cards.length, "story", "stories")}. Saved stories are kept after the 30-day cleanup.` : undefined}</PageHeader>

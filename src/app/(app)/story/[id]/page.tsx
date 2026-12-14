@@ -17,7 +17,7 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const id = Number((await params).id);
-  const detail = Number.isInteger(id) ? getStory(getDb(), id) : null;
+  const detail = Number.isInteger(id) ? await getStory(getDb(), id) : null;
   return { title: detail?.card.headline ?? "Story" };
 }
 
@@ -37,7 +37,7 @@ export default async function StoryPage({ params }: Params) {
   if (!Number.isInteger(id) || id < 1) notFound();
   const now = Date.now();
   const { tz } = cfg();
-  const detail = getStory(getDb(), id, now);
+  const detail = await getStory(getDb(), id, now);
   if (!detail) notFound();
 
   const { card, items } = detail;

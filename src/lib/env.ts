@@ -3,7 +3,6 @@ import path from "node:path";
 export type AiProvider = "anthropic" | "openai" | "openai-compatible" | "";
 
 export interface Config {
-  dbPath: string;
   /** Postgres connection string, or memory:// for in-process PGlite (tests). */
   databaseUrl: string;
   migrationsDir: string;
@@ -55,7 +54,6 @@ export function cfg(): Config {
   const embed = flag(e.AHUN_EMBED_WORKER);
 
   return {
-    dbPath: e.AHUN_DB_PATH || path.join(process.cwd(), "data", "ahun.db"),
     databaseUrl: e.AHUN_DATABASE_URL || "postgres://ahun:ahun@localhost:5433/ahun",
     migrationsDir: e.AHUN_MIGRATIONS_DIR || path.join(process.cwd(), "drizzle"),
     password: e.AHUN_PASSWORD ?? "",

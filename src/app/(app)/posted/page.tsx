@@ -15,7 +15,7 @@ const DAY = 24 * 60 * 60 * 1000;
 export default async function PostedPage() {
   const now = Date.now();
   const { tz } = cfg();
-  const posted = getPosted(getDb(), now);
+  const posted = await getPosted(getDb(), now);
   const postedDays = new Set(posted.map((p) => localDate(p.postedAt, tz)));
   const streak = postStreak(
     posted.map((p) => p.postedAt),

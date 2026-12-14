@@ -59,8 +59,8 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
   const openTopic = (await searchParams).topic;
   const db = getDb();
   const now = Date.now();
-  const allTopics = db.select().from(topics).orderBy(topics.position).all();
-  const all = db.select().from(sources).orderBy(sources.name).all();
+  const allTopics = (await db.select().from(topics).orderBy(topics.position));
+  const all = (await db.select().from(sources).orderBy(sources.name));
   const attention = all.filter(needsAttention);
   const mine = all.filter((s) => !s.builtin);
   const options = allTopics.map((t) => ({ id: t.id, name: t.name }));

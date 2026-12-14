@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Search" };
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = ((await searchParams).q ?? "").trim().slice(0, 120);
   const now = Date.now();
-  const results = q ? searchStories(getDb(), q, now) : [];
+  const results = q ? await searchStories(getDb(), q, now) : [];
 
   return (
     <>

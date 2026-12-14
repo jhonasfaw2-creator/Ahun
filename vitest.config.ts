@@ -13,7 +13,6 @@ export default defineConfig({
     hookTimeout: 60000,
     env: {
       AHUN_ALLOW_PRIVATE_FETCH: "1",
-      AHUN_DB_PATH: ":memory:",
       AHUN_DATABASE_URL: "memory://",
       TZ: "UTC",
     },

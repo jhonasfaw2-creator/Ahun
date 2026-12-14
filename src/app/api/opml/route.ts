@@ -4,8 +4,8 @@ import { buildOpml } from "@/sources/opml";
 export const dynamic = "force-dynamic";
 
 /** Download every source as an OPML file you can import into any other feed reader. */
-export function GET() {
-  const xml = buildOpml(getDb());
+export async function GET() {
+  const xml = await buildOpml(getDb());
   return new Response(xml, {
     headers: {
       "Content-Type": "text/x-opml; charset=utf-8",

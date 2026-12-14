@@ -13,8 +13,8 @@ export const metadata: Metadata = { title: "Digest" };
 export default async function DigestPage() {
   const db = getDb();
   const c = cfg();
-  const conf = getDigestConfig(db);
-  const digest = buildDigest(db, { tz: c.tz, publicUrl: c.publicUrl });
+  const conf = await getDigestConfig(db);
+  const digest = await buildDigest(db, { tz: c.tz, publicUrl: c.publicUrl });
 
   return (
     <>

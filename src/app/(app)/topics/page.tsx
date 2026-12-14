@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: "Topics" };
 
 export default async function TopicsPage() {
   const db = getDb();
-  const all = db.select().from(topics).orderBy(topics.position).all();
-  const allSources = db.select().from(sources).all();
+  const all = (await db.select().from(topics).orderBy(topics.position));
+  const allSources = (await db.select().from(sources));
   const on = all.filter((t) => t.enabled).length;
 
   return (

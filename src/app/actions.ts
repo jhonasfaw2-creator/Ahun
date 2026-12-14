@@ -28,29 +28,29 @@ export interface Notice {
 // Read, hide and save do not revalidate: the row on screen keeps an Undo button until you leave the page.
 
 export async function saveStoryAction(id: number, on: boolean): Promise<void> {
-  setSaved(getDb(), id, on);
+  await setSaved(getDb(), id, on);
 }
 
 export async function readStoryAction(id: number, on: boolean): Promise<void> {
-  setRead(getDb(), id, on);
+  await setRead(getDb(), id, on);
 }
 
 export async function hideStoryAction(id: number, on: boolean): Promise<void> {
-  setDismissed(getDb(), id, on);
+  await setDismissed(getDb(), id, on);
 }
 
 export async function postedStoryAction(id: number, on: boolean): Promise<void> {
-  setPosted(getDb(), id, on);
+  await setPosted(getDb(), id, on);
   revalidatePath("/posted");
 }
 
 export async function saveNotesAction(id: number, notes: string): Promise<void> {
-  saveNotes(getDb(), id, notes);
+  await saveNotes(getDb(), id, notes);
 }
 
 export async function makeOutlineAction(id: number): Promise<{ ok: true; outline: Outline } | { ok: false; error: string }> {
   const db = getDb();
-  const detail = getStory(db, id);
+  const detail = await getStory(db, id);
   if (!detail) return { ok: false, error: "This story is no longer available." };
   const input: OutlineInput = {
     headline: detail.card.headline,
@@ -59,7 +59,7 @@ export async function makeOutlineAction(id: number): Promise<{ ok: true; outline
     items: detail.items.slice(0, 8).map((i) => ({ sourceName: i.source.name, title: i.title, url: i.url, summary: i.summary })),
   };
   const outline = await generateOutline(input);
-  patchState(db, id, { outline: JSON.stringify(outline) });
+  await patchState(db, id, { outline: JSON.stringify(outline) });
   return { ok: true, outline };
 }
 
@@ -67,40 +67,40 @@ export async function makeOutlineAction(id: number): Promise<{ ok: true; outline
 
 export async function startAction(formData: FormData): Promise<void> {
   const db = getDb();
-  const known = new Set(db.select({ id: topics.id }).from(topics).all().map((t) => t.id));
+  const known = new Set((await db.select({ id: topics.id }).from(topics)).map((t) => t.id));
   const picked = formData.getAll("topic").map(String).filter((id) => known.has(id));
   if (!picked.length) redirect("/?pick=none");
-  for (const id of picked) setTopicEnabled(db, id, true);
-  setSetting(db, SETTING.onboarded, "1");
+  for (const id of picked) await setTopicEnabled(db, id, true);
+  await setSetting(db, SETTING.onboarded, "1");
   kickIngest("onboarding");
   refresh();
   redirect("/");
 }
 
 export async function toggleTopicAction(id: string, on: boolean): Promise<void> {
-  setTopicEnabled(getDb(), id, on);
+  await setTopicEnabled(getDb(), id, on);
   if (on) kickIngest("topic");
   refresh();
 }
 
 export async function boostTopicAction(id: string, boost: number): Promise<void> {
-  setTopicBoost(getDb(), id, boost);
+  await setTopicBoost(getDb(), id, boost);
   refresh();
 }
 
 export async function toggleSourceAction(id: number, on: boolean): Promise<void> {
-  setSourceEnabled(getDb(), id, on);
+  await setSourceEnabled(getDb(), id, on);
   refresh();
 }
 
 export async function resumeSourceAction(id: number): Promise<void> {
-  resumeSource(getDb(), id);
+  await resumeSource(getDb(), id);
   kickIngest("resume", [id]);
   refresh();
 }
 
 export async function removeSourceAction(id: number): Promise<void> {
-  removeSource(getDb(), id);
+  await removeSource(getDb(), id);
   refresh();
 }
 
@@ -121,7 +121,7 @@ export async function importOpmlAction(_prev: Notice | undefined, formData: Form
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose an OPML file first." };
   if (file.size > 2_000_000) return { ok: false, message: "That file is larger than 2 MB. Split it into smaller OPML files." };
   try {
-    const result = importOpml(getDb(), await file.text(), topic);
+    const result = await importOpml(getDb(), await file.text(), topic);
     if (result.added) kickIngest("import", result.sourceIds);
     refresh();
     const skipped = result.skipped ? ` ${result.skipped} were already in your sources.` : "";
@@ -139,18 +139,18 @@ export async function refreshNowAction(): Promise<void> {
 
 export async function feedSizeAction(formData: FormData): Promise<void> {
   const n = Number(formData.get("size"));
-  if ([10, 15, 20, 30].includes(n)) setSetting(getDb(), SETTING.feedSize, String(n));
+  if ([10, 15, 20, 30].includes(n)) await setSetting(getDb(), SETTING.feedSize, String(n));
   refresh();
 }
 
 export async function addKeywordAction(formData: FormData): Promise<void> {
   const action = formData.get("action") === "boost" ? "boost" : "mute";
-  addKeywordRule(getDb(), action, String(formData.get("keyword") ?? ""));
+  await addKeywordRule(getDb(), action, String(formData.get("keyword") ?? ""));
   refresh();
 }
 
 export async function removeKeywordAction(id: number): Promise<void> {
-  removeKeywordRule(getDb(), id);
+  await removeKeywordRule(getDb(), id);
   refresh();
 }
 
@@ -160,9 +160,9 @@ export async function saveDigestAction(_prev: Notice | undefined, formData: Form
   const time = String(formData.get("time") ?? "");
   if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { ok: false, message: "That email address does not look right." };
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, message: "Pick a time for the digest." };
-  setSetting(db, SETTING.digestTo, to);
-  setSetting(db, SETTING.digestTime, time);
-  setSetting(db, SETTING.digestEnabled, formData.get("enabled") === "on" ? "1" : "0");
+  await setSetting(db, SETTING.digestTo, to);
+  await setSetting(db, SETTING.digestTime, time);
+  await setSetting(db, SETTING.digestEnabled, formData.get("enabled") === "on" ? "1" : "0");
   refresh();
   return { ok: true, message: "Saved." };
 }
