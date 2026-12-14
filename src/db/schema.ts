@@ -1,24 +1,27 @@
-import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { bigint, boolean, doublePrecision, index, integer, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
 
-const bool = (name: string) => integer(name, { mode: "boolean" });
+const bool = (name: string) => boolean(name);
+/** UTC milliseconds. bigint because Date.now() does not fit in a 32-bit integer. */
+const ms = (name: string) => bigint(name, { mode: "number" });
+const id = () => integer("id").primaryKey().generatedByDefaultAsIdentity();
 
 /** A subject the reader can follow (World, Technology, ...). Topics own sources. */
-export const topics = sqliteTable("topics", {
+export const topics = pgTable("topics", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
   enabled: bool("enabled").notNull().default(false),
   /** Ranking multiplier: 0.5 = less, 1 = normal, 1.6 = more. */
-  boost: real("boost").notNull().default(1),
+  boost: doublePrecision("boost").notNull().default(1),
   position: integer("position").notNull().default(0),
   builtin: bool("builtin").notNull().default(true),
 });
 
 /** Where stories come from: a feed URL plus metadata and fetch health. */
-export const sources = sqliteTable(
+export const sources = pgTable(
   "sources",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: id(),
     /** Stable key for built-in sources so pack updates can find them. */
     packKey: text("pack_key"),
     topicId: text("topic_id")
@@ -32,20 +35,20 @@ export const sources = sqliteTable(
     /** wire | public | state | government | independent | blog | community | video */
     type: text("type").notNull().default("independent"),
     /** Multiplier for coverage ranking and lead selection. */
-    weight: real("weight").notNull().default(1),
+    weight: doublePrecision("weight").notNull().default(1),
     /** JSON, e.g. {"minPoints":100} for Hacker News. */
     config: text("config").notNull().default("{}"),
     enabled: bool("enabled").notNull().default(true),
     builtin: bool("builtin").notNull().default(false),
     etag: text("etag"),
     lastModified: text("last_modified"),
-    lastFetchedAt: integer("last_fetched_at"),
-    lastOkAt: integer("last_ok_at"),
+    lastFetchedAt: ms("last_fetched_at"),
+    lastOkAt: ms("last_ok_at"),
     lastError: text("last_error"),
     failureCount: integer("failure_count").notNull().default(0),
     /** Set after repeated failures. The user can resume from the Sources page. */
-    pausedAt: integer("paused_at"),
-    createdAt: integer("created_at").notNull(),
+    pausedAt: ms("paused_at"),
+    createdAt: ms("created_at").notNull(),
   },
   (t) => [
     uniqueIndex("sources_url_uq").on(t.url),
@@ -55,10 +58,10 @@ export const sources = sqliteTable(
 );
 
 /** One story = a cluster of items from different outlets about the same event. */
-export const stories = sqliteTable(
+export const stories = pgTable(
   "stories",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: id(),
     topicId: text("topic_id")
       .notNull()
       .references(() => topics.id, { onDelete: "cascade" }),
@@ -66,24 +69,24 @@ export const stories = sqliteTable(
     headline: text("headline").notNull(),
     summary: text("summary").notNull().default(""),
     imageUrl: text("image_url"),
-    firstAt: integer("first_at").notNull(),
-    lastAt: integer("last_at").notNull(),
+    firstAt: ms("first_at").notNull(),
+    lastAt: ms("last_at").notNull(),
     itemCount: integer("item_count").notNull().default(1),
     sourceCount: integer("source_count").notNull().default(1),
     /** Sum of the weights of the distinct sources covering the story. */
-    coverage: real("coverage").notNull().default(1),
+    coverage: doublePrecision("coverage").notNull().default(1),
     maxPoints: integer("max_points").notNull().default(0),
-    createdAt: integer("created_at").notNull(),
-    updatedAt: integer("updated_at").notNull(),
+    createdAt: ms("created_at").notNull(),
+    updatedAt: ms("updated_at").notNull(),
   },
   (t) => [index("stories_topic_last_idx").on(t.topicId, t.lastAt), index("stories_created_idx").on(t.createdAt)],
 );
 
 /** One article, video or post from one source. */
-export const items = sqliteTable(
+export const items = pgTable(
   "items",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: id(),
     sourceId: integer("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
@@ -101,8 +104,8 @@ export const items = sqliteTable(
     imageUrl: text("image_url"),
     isVideo: bool("is_video").notNull().default(false),
     points: integer("points").notNull().default(0),
-    publishedAt: integer("published_at").notNull(),
-    fetchedAt: integer("fetched_at").notNull(),
+    publishedAt: ms("published_at").notNull(),
+    fetchedAt: ms("fetched_at").notNull(),
   },
   (t) => [
     uniqueIndex("items_source_guid_uq").on(t.sourceId, t.guid),
@@ -113,41 +116,41 @@ export const items = sqliteTable(
 );
 
 /** Personal state for a story: saved, read, posted, notes, creator outline. Single user. */
-export const storyState = sqliteTable("story_state", {
+export const storyState = pgTable("story_state", {
   storyId: integer("story_id")
     .primaryKey()
     .references(() => stories.id, { onDelete: "cascade" }),
-  savedAt: integer("saved_at"),
-  readAt: integer("read_at"),
-  dismissedAt: integer("dismissed_at"),
-  postedAt: integer("posted_at"),
+  savedAt: ms("saved_at"),
+  readAt: ms("read_at"),
+  dismissedAt: ms("dismissed_at"),
+  postedAt: ms("posted_at"),
   notes: text("notes").notNull().default(""),
   /** JSON of the last generated outline. */
   outline: text("outline"),
-  updatedAt: integer("updated_at").notNull(),
+  updatedAt: ms("updated_at").notNull(),
 });
 
 /** Keyword rules: mute hides matching stories, boost ranks them higher. */
-export const keywordRules = sqliteTable(
+export const keywordRules = pgTable(
   "keyword_rules",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: id(),
     action: text("action", { enum: ["mute", "boost"] }).notNull(),
     value: text("value").notNull(),
-    createdAt: integer("created_at").notNull(),
+    createdAt: ms("created_at").notNull(),
   },
   (t) => [uniqueIndex("keyword_rules_uq").on(t.action, t.value)],
 );
 
-export const settings = sqliteTable("settings", {
+export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
 
-export const ingestRuns = sqliteTable("ingest_runs", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  startedAt: integer("started_at").notNull(),
-  finishedAt: integer("finished_at"),
+export const ingestRuns = pgTable("ingest_runs", {
+  id: id(),
+  startedAt: ms("started_at").notNull(),
+  finishedAt: ms("finished_at"),
   trigger: text("trigger").notNull().default("manual"),
   sourcesTotal: integer("sources_total").notNull().default(0),
   sourcesOk: integer("sources_ok").notNull().default(0),
@@ -156,9 +159,9 @@ export const ingestRuns = sqliteTable("ingest_runs", {
 });
 
 /** Cross-process locks so the web server and a separate worker never ingest at the same time. */
-export const locks = sqliteTable("locks", {
+export const locks = pgTable("locks", {
   name: text("name").primaryKey(),
-  until: integer("until").notNull(),
+  until: ms("until").notNull(),
   owner: text("owner").notNull(),
 });
 
