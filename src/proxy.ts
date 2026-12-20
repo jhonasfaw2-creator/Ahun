@@ -13,7 +13,10 @@ export function proxy(req: NextRequest) {
   if (getSessionCookie(req)) return NextResponse.next();
 
   if (pathname.startsWith("/api/")) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    return NextResponse.json(
+      { error: { code: "unauthorized", message: "Sign in to use the API." } },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
   }
   const url = req.nextUrl.clone();
   url.pathname = "/login";

@@ -89,14 +89,14 @@
 - `tests/api-v1.test.ts`: each function returns only the requesting user's data; story detail 404; search validation; topics/sources shape; auth helper returns null without a session.
 
 **Steps:**
-- [ ] Write API service functions and tests against PGlite.
-- [ ] Add thin route handlers.
-- [ ] `npm run typecheck`, `npm test`, and a local `next build` pass. Tick ROADMAP, run `npm run progress`, update README (API section, progress) and ARCHITECTURE. Commit `feat(api): authenticated /api/v1 JSON API`, push.
+- [x] Write API service functions and tests against PGlite.
+- [x] Add thin route handlers.
+- [x] `npm run typecheck`, `npm test`, and a local `next build` pass. Tick ROADMAP, run `npm run progress`, update README (API section, progress) and ARCHITECTURE. Commit `feat(api): authenticated /api/v1 JSON API`, push.
 
 ---
 
 ## Phase 1 gate
 
-- [ ] `npm run typecheck` → 0 errors; `npm test` → all pass; `npm run build` succeeds.
-- [ ] `AHUN_TEST_PG_URL=postgres://ahun:ahun@localhost:5433/ahun npx vitest run tests/worker.pg.test.ts` passes when Docker Postgres is up.
-- [ ] ROADMAP phase 1 shows 10 / 10, overall 16 / 87 (18%); README block matches.
+- [x] `npm run typecheck` → 0 errors; `npm test` → all pass; `npm run build` succeeds.
+- [x] `AHUN_TEST_PG_URL=postgres://ahun:ahun@localhost:5433/ahun npx vitest run tests/worker.pg.test.ts` passes when Docker Postgres is up.
+- [x] ROADMAP phase 1 shows 10 / 10, overall 16 / 87 (18%); README block matches.

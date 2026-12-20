@@ -24,19 +24,21 @@ Ahun is a multi-user, self-hosted news reader. Each reader has an account and ch
                                                        │
                                                        ▼
                                   Next.js Server Components ──► your browser (PWA)
+                                           │
+                                           ├──► /api/v1 JSON API ──► Telegram Mini App, mobile apps
                                            ▲
                                            │ server actions (save, read, add source, ...)
                                            │
                                   Postgres 17 + pgvector ◄── personal state: read, saved, notes, outline, posted
 ```
 
-One process serves the pages. A pg-boss worker runs the jobs: it ticks every minute and does whatever is due (refresh feeds, send the digest, prune old data). By default the worker runs inside the web process (`AHUN_EMBED_WORKER`, on by default). You can also run it as its own process with `npm run worker`; Docker Compose does that. Both queues use the exclusive policy, so the web server and a separate worker never do the same job twice. Postgres holds the data and the job queue; there is no Redis.
+The web pages read the query layer directly through Server Components, and server actions handle every write. A thin read-only `/api/v1` JSON API over the same query layer serves the Telegram Mini App and future mobile apps with the reader's session cookie. A pg-boss worker runs the jobs: it ticks every minute and does whatever is due (refresh feeds, send the digest, prune old data). By default the worker runs inside the web process (`AHUN_EMBED_WORKER`, on by default). You can also run it as its own process with `npm run worker`; Docker Compose does that. Both queues use the exclusive policy, so the web server and a separate worker never do the same job twice. Postgres holds the data and the job queue; there is no Redis.
 
 ## 3. Stack
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Framework | Next.js 16 (App Router), React 19 | Server Components read the database directly, so there is no separate API to build or secure. Server actions handle every mutation. |
+| Framework | Next.js 16 (App Router), React 19 | Server Components read the database directly and server actions handle every mutation. The `/api/v1` route handlers are thin wrappers over the same query layer for the Telegram Mini App and mobile clients. |
 | Language | TypeScript, strict | The query layer and the schema are shared by pages, scripts and tests. |
 | Database | Postgres 17 with pgvector | One database for the app and the job queue. Vector columns are ready for grouping and AI features in later phases. |
 | Queue | pg-boss | Jobs live in Postgres, so there is no extra service to run or back up. At most one ingest runs at a time, across every process. |
@@ -49,7 +51,7 @@ One process serves the pages. A pg-boss worker runs the jobs: it ticks every min
 | Email | `nodemailer` | Any SMTP server. |
 | Validation | `zod` | Validates the AI reply before it reaches the interface. |
 | Auth | Better Auth (email and password, optional Google) | Owns users, sessions and accounts, and works with no external service. The Drizzle adapter stores everything in the same Postgres database. |
-| Tests | Vitest | 186 tests run on PGlite. 3 pg-boss worker tests run on a real Postgres when `AHUN_TEST_PG_URL` is set. Feeds are served from local fixture servers. |
+| Tests | Vitest | 201 tests run on PGlite. 3 pg-boss worker tests run on a real Postgres when `AHUN_TEST_PG_URL` is set. Feeds are served from local fixture servers. |
 
 ## 4. Phases
 
@@ -222,7 +224,7 @@ The outline lives in `src/creator/outline.ts`.
 
 ## 9. Security notes
 
-- **Access:** Better Auth accounts with email and password (minimum 8 characters) and optional Google sign-in. Sessions live in the database and are referenced by an HTTP-only cookie. `src/proxy.ts` checks the session cookie and redirects visitors without one to `/login`; API routes without a cookie get `401`. Every page, server action and route handler then calls `requireUser()`, which validates the session in the database through Better Auth. Actions never read a user id from form input; they take it from the session.
+- **Access:** Better Auth accounts with email and password (minimum 8 characters) and optional Google sign-in. Sessions live in the database and are referenced by an HTTP-only cookie. `src/proxy.ts` checks the session cookie and redirects visitors without one to `/login`; API routes without a cookie get a JSON `401` with `Cache-Control: no-store`. Every page and server action then calls `requireUser()`, which validates the session in the database through Better Auth; `/api/v1` handlers call `apiUser()`, which checks the same database session but returns null instead of redirecting. Actions and API handlers never read a user id from input; they take it from the session. API responses are never cached.
 - **Redirects after sign-in** accept only local paths.
 - **Outbound requests** go through the safe fetcher (section 6.1).
 - **Untrusted content:** feed text is stripped of HTML and rendered as plain text. Source links open with `rel="noopener noreferrer"`. The digest preview is a sandboxed iframe.
@@ -239,7 +241,7 @@ The outline lives in `src/creator/outline.ts`.
 | pg-boss, not Redis | Jobs live in the same Postgres database: one less service to run and back up. | Job volume outgrows Postgres, or a queue feature pg-boss lacks is needed. |
 | Worker inside the web process by default | One process to run for small installs. Docker Compose runs it as its own service instead. | You scale the web tier horizontally. Then run `npm run worker` once. |
 | Title-based clustering | Explainable, fast, free, offline. | Real-world misses show up. |
-| Server Components and server actions, no REST API | Less code and less surface to secure. | You build a mobile app that needs an API. |
+| Server Components and server actions, thin `/api/v1` JSON API | Pages and mutations need no separate API; the JSON endpoints reuse the same query layer for the Telegram Mini App and mobile apps. | A client needs write endpoints or token auth; add those deliberately. |
 | Better Auth accounts | Real multi-user isolation with email and optional Google sign-in, all in the same Postgres database. | A need for SSO or enterprise identity. |
 | Hand-written service worker | Small and fully understood. | You need background sync or push. |
 | `ignore-scripts=true` in `.npmrc` | npm would compile better-sqlite3 on every install even though it ships binaries, which needs a C++ toolchain and a download from nodejs.org. It is now used only to import v1 data. | A dependency that truly needs an install script is added. |
@@ -248,7 +250,7 @@ The outline lives in `src/creator/outline.ts`.
 
 ## 11. Testing
 
-`npm test` runs 186 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, the query layer, accounts and sessions, per-user data isolation, onboarding, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout, product events, the English and Amharic catalogs, and the v1 importer.
+`npm test` runs 201 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, the query layer, accounts and sessions, per-user data isolation, onboarding, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout, product events, the English and Amharic catalogs, the `/api/v1` handlers, and the v1 importer.
 
 The pg-boss worker tests need a real Postgres server. `npm test` skips them. Run them with:
 

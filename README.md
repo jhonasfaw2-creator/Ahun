@@ -8,16 +8,16 @@ It also has a **creator mode** for people who post about the news: write your an
 
 ## Project status
 
-**17% complete** — 15 of 87 roadmap items.
+**18% complete** — 16 of 87 roadmap items.
 
 ```
-Overall     ███░░░░░░░░░░░░░░░░░  17%   15 / 87
+Overall     ████░░░░░░░░░░░░░░░░  18%   16 / 87
 Phase 0     ████████████████████ 100%    6 / 6
-Phase 1     ██████████████████░░  90%    9 / 10
+Phase 1     ████████████████████ 100%   10 / 10
 Phase 2–8   ░░░░░░░░░░░░░░░░░░░░   0%    0 / 70
 ```
 
-Phase 1 (Platform) is almost done: Postgres, the pg-boss worker, accounts, per-user data, onboarding, product events and the English/Amharic interface are complete. Next is `/api/v1` for the Telegram Mini App and mobile app. The full breakdown is in [docs/ROADMAP.md](docs/ROADMAP.md).
+Phase 1 (Platform) is complete: Postgres, the pg-boss worker, accounts, per-user data, onboarding, product events, the English/Amharic interface and the `/api/v1` JSON API are done. Next is Phase 2, the global news engine. The full breakdown is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What you get
 
@@ -121,6 +121,29 @@ Everything is optional. Copy `.env.example` to `.env` and edit it.
 | `AHUN_AI_PROVIDER` | empty | `anthropic`, `openai` or `openai-compatible`. Switches on AI outlines. |
 | `AHUN_AI_API_KEY`, `AHUN_AI_MODEL`, `AHUN_AI_BASE_URL` | empty | Your key, the model name, and the server address for `openai-compatible`. `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` also work. |
 
+## API
+
+`/api/v1` is a small read-only JSON API for the Telegram Mini App and future mobile apps. It uses the same Better Auth session cookie as the web app. Requests without a valid session get `401`:
+
+```json
+{ "error": { "code": "unauthorized", "message": "Sign in to use the API." } }
+```
+
+Every response has `Cache-Control: no-store` and is scoped to the signed-in reader, so personal state (saved, read, posted, notes) never crosses accounts. Errors use the same `{ "error": { "code", "message" } }` shape.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/v1/me` | Profile: `id`, `email`, `name`, `country`, `language` |
+| `GET /api/v1/today?view=today\|read&topic=&more=` | The finite feed: `cards`, `unreadTotal`, `hasMore`, `readCount`, `newCount`, `topics`, `enabledTopicCount` |
+| `GET /api/v1/stories/:id` | Story detail: `card`, `items`, `notes`, `outline`, `savedAt`, `readAt`, `postedAt`; `404` when missing |
+| `GET /api/v1/saved` | `{ stories }` saved by the reader |
+| `GET /api/v1/posted` | `{ stories }` marked as posted, with `postedAt` |
+| `GET /api/v1/search?q=` | `{ query, stories }`; `q` is 2 to 120 characters |
+| `GET /api/v1/topics` | `{ topics }` with the reader's on/off choice, boost and live source count |
+| `GET /api/v1/sources` | `{ sources }`: built-in sources plus the reader's own, with per-reader enabled state |
+
+Write actions stay on the web app's server actions until a client needs them.
+
 ## Useful commands
 
 | Command | What it does |
@@ -174,6 +197,7 @@ src/stories/    Clustering, ranking, queries, personal story state
 src/sources/    Adding sources, OPML
 src/creator/    Post outlines and the optional AI call
 src/digest/     Morning email
+src/api/        /api/v1 handlers and JSON helpers
 src/i18n/       Locale resolution and shared labels
 src/events/     Product event recording
 messages/       English and Amharic interface catalogs
