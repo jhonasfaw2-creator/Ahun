@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 import { and, eq } from "drizzle-orm";
 import { removeSourceAction, resumeSourceAction, toggleSourceAction } from "@/app/actions";
 import { getDb } from "@/db/client";
@@ -7,61 +8,67 @@ import { AddSourceForm, ImportOpmlForm } from "@/components/forms";
 import { PageHeader } from "@/components/page-header";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionSwitch } from "@/components/switch";
-import { ago, plural, sourceLabel } from "@/lib/format";
+import { agoLabel, sourceLabel, topicName } from "@/i18n/labels";
 import { requireUser } from "@/lib/session";
 import { PAUSE_AFTER_FAILURES } from "@/ingest/run";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Sources" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Meta");
+  return { title: t("sources") };
+}
 
 /** A source as one user sees it: global fields plus the user's own on/off choice. */
 type UserSourceView = Source & { enabled: boolean; owned: boolean };
 
 const needsAttention = (s: UserSourceView) => s.enabled && (!!s.pausedAt || s.failureCount >= 3);
 
-function status(s: UserSourceView, now: number): { text: string; bad: boolean } {
-  if (!s.enabled) return { text: "Off", bad: false };
-  if (s.pausedAt) return { text: `Paused after ${PAUSE_AFTER_FAILURES} failed checks.${s.lastError ? ` Last error: ${s.lastError}` : ""}`, bad: true };
-  if (s.failureCount >= 3) return { text: `Failed the last ${s.failureCount} checks.${s.lastError ? ` ${s.lastError}` : ""}`, bad: true };
-  if (s.lastOkAt) return { text: `Updated ${ago(s.lastOkAt, now)}`, bad: false };
-  return { text: "Not checked yet", bad: false };
-}
-
-function SourceRow({ s, now }: { s: UserSourceView; now: number }) {
-  const st = status(s, now);
-  const label = sourceLabel({ country: s.country, type: s.type });
+async function SourceRow({ s, now }: { s: UserSourceView; now: number }) {
+  const t = await getTranslations("SourcesPage");
+  const locale = await getLocale();
+  let st: { text: string; bad: boolean };
+  if (!s.enabled) st = { text: t("off"), bad: false };
+  else if (s.pausedAt) st = { text: t("paused", { failures: PAUSE_AFTER_FAILURES, error: s.lastError ? t("lastError", { error: s.lastError }) : "" }), bad: true };
+  else if (s.failureCount >= 3) st = { text: t("failedChecks", { count: s.failureCount, error: s.lastError ? t("lastError", { error: s.lastError }) : "" }), bad: true };
+  else if (s.lastOkAt) st = { text: t("updated", { ago: agoLabel(locale, s.lastOkAt, now) }), bad: false };
+  else st = { text: t("notChecked"), bad: false };
+  const label = sourceLabel(locale, { country: s.country, type: s.type });
   return (
     <li className="flex items-start justify-between gap-4 py-4">
       <div className="min-w-0">
         <p className="font-bold leading-tight">{s.name}</p>
-        <p className="mt-0.5 text-[0.88rem] text-mute">{label || "Added by you"}</p>
+        <p className="mt-0.5 text-[0.88rem] text-mute">{label || t("addedByYou")}</p>
         <p className={`mt-1 break-words text-[0.88rem] ${st.bad ? "text-danger" : "text-mute"}`}>{st.text}</p>
         {(s.pausedAt || s.owned) && (
           <div className="-ml-2.5 mt-1 flex gap-1">
             {s.pausedAt && (
               <form action={resumeSourceAction.bind(null, s.id)}>
-                <SubmitButton className="tool" pending="Resuming…">
-                  Try again
+                <SubmitButton className="tool" pending={t("resuming")}>
+                  {t("tryAgain")}
                 </SubmitButton>
               </form>
             )}
             {s.owned && (
               <form action={removeSourceAction.bind(null, s.id)}>
-                <SubmitButton className="tool" pending="Removing…">
-                  Remove
+                <SubmitButton className="tool" pending={t("removing")}>
+                  {t("remove")}
                 </SubmitButton>
               </form>
             )}
           </div>
         )}
       </div>
-      <ActionSwitch on={s.enabled} action={toggleSourceAction.bind(null, s.id)} label={`Use ${s.name}`} />
+      <ActionSwitch on={s.enabled} action={toggleSourceAction.bind(null, s.id)} label={t("useSourceAria", { name: s.name })} />
     </li>
   );
 }
 
 export default async function SourcesPage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
   const user = await requireUser();
+  const t = await getTranslations("SourcesPage");
+  const tu = await getTranslations("Units");
+  const locale = await getLocale();
   const openTopic = (await searchParams).topic;
   const db = getDb();
   const now = Date.now();
@@ -79,7 +86,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
     });
   const attention = all.filter(needsAttention);
   const mine = all.filter((s) => !s.builtin);
-  const options = allTopics.map((t) => ({ id: t.id, name: t.name }));
+  const options = allTopics.map((topic) => ({ id: topic.id, name: topicName(locale, topic.id, topic.name) }));
   const followed = await db
     .select({ topicId: userTopics.topicId })
     .from(userTopics)
@@ -88,22 +95,22 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Sources">Where your stories come from. Paste any link to add one, or turn built-in sources on and off.</PageHeader>
+      <PageHeader title={t("title")}>{t("intro")}</PageHeader>
 
       <section aria-labelledby="add" className="rounded-2xl border border-line-strong bg-raise p-5">
         <h2 id="add" className="text-lg font-bold">
-          Add a source
+          {t("addTitle")}
         </h2>
-        <p className="mb-4 mt-1 text-[0.95rem] text-mute">A news site, a blog, a YouTube channel, a subreddit, or a feed address. Ahun finds the feed for you.</p>
+        <p className="mb-4 mt-1 text-[0.95rem] text-mute">{t("addDesc")}</p>
         <AddSourceForm topics={options} defaultTopic={defaultTopic} />
       </section>
 
       {attention.length > 0 && (
         <section aria-labelledby="attention" className="mt-10">
           <h2 id="attention" className="text-xl font-extrabold tracking-tight">
-            Needs attention
+            {t("attention")}
           </h2>
-          <p className="mt-1 text-mute">These sources are failing. They may have moved or gone offline.</p>
+          <p className="mt-1 text-mute">{t("attentionDesc")}</p>
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {attention.map((s) => (
               <SourceRow key={s.id} s={s} now={now} />
@@ -115,7 +122,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
       {mine.length > 0 && (
         <section aria-labelledby="mine" className="mt-10">
           <h2 id="mine" className="text-xl font-extrabold tracking-tight">
-            Added by you
+            {t("mine")}
           </h2>
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {mine.map((s) => (
@@ -127,21 +134,21 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
 
       <section aria-labelledby="all" className="mt-10">
         <h2 id="all" className="text-xl font-extrabold tracking-tight">
-          Built-in sources
+          {t("builtIn")}
         </h2>
-        <p className="mt-1 text-mute">{plural(all.filter((s) => s.builtin).length, "source")}, grouped by topic. Country and type are shown so you can see where a story comes from.</p>
+        <p className="mt-1 text-mute">{t("builtInSummary", { sources: tu("source", { count: all.filter((s) => s.builtin).length }) })}</p>
         <div className="mt-3 border-t border-line">
-          {allTopics.map((t) => {
-            const list = all.filter((s) => s.builtin && s.topicId === t.id);
+          {allTopics.map((topic) => {
+            const list = all.filter((s) => s.builtin && s.topicId === topic.id);
             if (!list.length) return null;
             const failing = list.filter(needsAttention).length;
             return (
-              <details key={t.id} id={`topic-${t.id}`} open={openTopic === t.id || failing > 0} className="group border-b border-line">
+              <details key={topic.id} id={`topic-${topic.id}`} open={openTopic === topic.id || failing > 0} className="group border-b border-line">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-2 [&::-webkit-details-marker]:hidden">
-                  <span className="font-bold">{t.name}</span>
+                  <span className="font-bold">{topicName(locale, topic.id, topic.name)}</span>
                   <span className="flex items-center gap-2 text-[0.88rem] text-mute">
-                    {plural(list.length, "source")}
-                    {failing > 0 && <span className="text-danger">{failing} failing</span>}
+                    {tu("source", { count: list.length })}
+                    {failing > 0 && <span className="text-danger">{t("failing", { count: failing })}</span>}
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-open:rotate-180" aria-hidden="true">
                       <path d="m6 9 6 6 6-6" />
                     </svg>
@@ -160,12 +167,12 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
 
       <section aria-labelledby="opml" className="mt-12">
         <h2 id="opml" className="text-xl font-extrabold tracking-tight">
-          Move your sources
+          {t("move")}
         </h2>
-        <p className="mt-1 text-mute">OPML is the standard file for feed readers. Export yours to back it up or use it elsewhere, or import a list from another reader.</p>
+        <p className="mt-1 text-mute">{t("moveDesc")}</p>
         <p className="mt-4">
           <a href="/api/opml" download className="btn btn-quiet">
-            Export all sources
+            {t("exportAll")}
           </a>
         </p>
         <div className="mt-6 max-w-lg">

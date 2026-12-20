@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 const config: NextConfig = {
   // better-sqlite3 is a native module; keep it out of the bundle.
@@ -28,4 +29,6 @@ const config: NextConfig = {
   },
 };
 
-export default config;
+const withNextIntl = createNextIntlPlugin();
+
+export default withNextIntl(config);

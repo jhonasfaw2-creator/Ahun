@@ -1,5 +1,8 @@
+import { getTranslations } from "next-intl/server";
+
 /** Your progress through today's feed: one dot per story, filled as you read, ending in the sun. */
-export function DayLine({ done, left }: { done: number; left: number }) {
+export async function DayLine({ done, left }: { done: number; left: number }) {
+  const t = await getTranslations("DayLine");
   const total = done + left;
   if (total === 0) return null;
   const MAX = 30;
@@ -8,7 +11,7 @@ export function DayLine({ done, left }: { done: number; left: number }) {
   const lit = left === 0;
 
   return (
-    <div className="flex items-center gap-3" role="img" aria-label={`${done} read, ${left} to go`}>
+    <div className="flex items-center gap-3" role="img" aria-label={t("aria", { done, left })}>
       <svg height="16" width="100%" className="min-w-0 flex-1 overflow-visible" aria-hidden="true">
         <line x1="0" x2="100%" y1="8" y2="8" stroke="var(--line-strong)" strokeWidth="2" strokeLinecap="round" />
         {Array.from({ length: n }, (_, i) => (

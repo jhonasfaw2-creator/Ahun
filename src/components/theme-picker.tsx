@@ -1,14 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-const OPTIONS = [
-  { id: "system", label: "Match device" },
-  { id: "light", label: "Light" },
-  { id: "dark", label: "Dark" },
-] as const;
+const OPTIONS = ["system", "light", "dark"] as const;
 
 export function ThemePicker() {
+  const t = useTranslations("Theme");
   const [theme, setTheme] = useState<string>("system");
   useEffect(() => {
     try {
@@ -35,17 +33,17 @@ export function ThemePicker() {
   };
 
   return (
-    <div role="radiogroup" aria-label="Theme" className="inline-flex rounded-full border border-line-strong p-0.5">
-      {OPTIONS.map((o) => (
+    <div role="radiogroup" aria-label={t("label")} className="inline-flex rounded-full border border-line-strong p-0.5">
+      {OPTIONS.map((id) => (
         <button
-          key={o.id}
+          key={id}
           type="button"
           role="radio"
-          aria-checked={theme === o.id}
-          onClick={() => choose(o.id)}
-          className={`min-h-10 rounded-full px-3.5 text-sm font-semibold ${theme === o.id ? "bg-ink text-paper" : "text-mute hover:text-ink"}`}
+          aria-checked={theme === id}
+          onClick={() => choose(id)}
+          className={`min-h-10 rounded-full px-3.5 text-sm font-semibold ${theme === id ? "bg-ink text-paper" : "text-mute hover:text-ink"}`}
         >
-          {o.label}
+          {t(id)}
         </button>
       ))}
     </div>

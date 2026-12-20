@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { makeOutlineAction, postedStoryAction, saveNotesAction } from "@/app/actions";
 import { Icon } from "@/components/icons";
@@ -30,10 +31,11 @@ function useCopy() {
 }
 
 function CopyButton({ id, text, label, copied, onCopy }: { id: string; text: string; label: string; copied: string | null; onCopy: (id: string, text: string) => void }) {
+  const t = useTranslations("Common");
   return (
     <button type="button" className="tool shrink-0" onClick={() => onCopy(id, text)} aria-label={label}>
       <Icon name={copied === id ? "check" : "copy"} size={16} />
-      {copied === id ? "Copied" : "Copy"}
+      {copied === id ? t("copied") : t("copy")}
     </button>
   );
 }
@@ -41,6 +43,9 @@ function CopyButton({ id, text, label, copied, onCopy }: { id: string; text: str
 const isPlaceholder = (s: string) => s.trim().startsWith("[");
 
 export function CreatorPanel({ storyId, initialNotes, initialOutline, postedLabel, aiReady }: Props) {
+  const t = useTranslations("Creator");
+  const tc = useTranslations("Common");
+  const locale = useLocale();
   const [notes, setNotes] = useState(initialNotes);
   const saved = useRef(initialNotes);
   const [noteState, setNoteState] = useState<"idle" | "saving" | "saved">("idle");
@@ -77,7 +82,7 @@ export function CreatorPanel({ storyId, initialNotes, initialOutline, postedLabe
 
   const togglePosted = () => {
     const next = posted === null;
-    setPosted(next ? new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : null);
+    setPosted(next ? new Date().toLocaleDateString(locale === "am" ? "am" : "en-GB", { day: "numeric", month: "short" }) : null);
     startOther(async () => {
       await postedStoryAction(storyId, next);
     });
@@ -89,12 +94,12 @@ export function CreatorPanel({ storyId, initialNotes, initialOutline, postedLabe
   return (
     <section aria-labelledby="creator-heading" className="mt-14 border-t border-line pt-8">
       <h2 id="creator-heading" className="text-2xl font-extrabold tracking-tight">
-        Your post
+        {t("title")}
       </h2>
-      <p className="mt-1 max-w-prose text-mute">Write what you think, then build a short outline to record from. Your angle is what makes it yours.</p>
+      <p className="mt-1 max-w-prose text-mute">{t("intro")}</p>
 
       <label htmlFor="angle" className="mt-6 block text-sm font-semibold">
-        Your angle
+        {t("angle")}
       </label>
       <textarea
         id="angle"
@@ -106,20 +111,20 @@ export function CreatorPanel({ storyId, initialNotes, initialOutline, postedLabe
           setNoteState("idle");
         }}
         onBlur={persistNotes}
-        placeholder="Why does this matter? What do people get wrong about it? One or two lines is enough."
+        placeholder={t("anglePlaceholder")}
         className="field mt-1.5 resize-y leading-relaxed"
       />
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <button type="button" className="btn btn-sun" onClick={make} disabled={making} aria-busy={making}>
           <Icon name="spark" size={18} />
-          {making ? "Building outline…" : outline ? "Rebuild outline" : "Make a post"}
+          {making ? t("building") : outline ? t("rebuild") : t("make")}
         </button>
         <span role="status" className="text-sm text-mute">
-          {noteState === "saving" ? "Saving notes…" : noteState === "saved" ? "Notes saved." : ""}
+          {noteState === "saving" ? t("savingNotes") : noteState === "saved" ? t("notesSaved") : ""}
         </span>
       </div>
       {!aiReady && !outline && (
-        <p className="mt-3 max-w-prose text-sm text-mute">Outlines are built from the story text and your angle. To have an AI write the script, add your own API key to the environment.</p>
+        <p className="mt-3 max-w-prose text-sm text-mute">{t("noAiNote")}</p>
       )}
       {error && (
         <p role="alert" className="mt-3 text-danger">
@@ -136,19 +141,19 @@ export function CreatorPanel({ storyId, initialNotes, initialOutline, postedLabe
           )}
 
           <div>
-            <h3 className="text-lg font-bold">Open with one of these</h3>
+            <h3 className="text-lg font-bold">{t("openWith")}</h3>
             <ul className="mt-2 divide-y divide-line border-y border-line">
               {outline.hooks.map((h, i) => (
                 <li key={i} className="flex items-start justify-between gap-3 py-3">
                   <p className="text-[1.05rem] leading-snug">{h}</p>
-                  <CopyButton id={`hook${i}`} text={h} label={`Copy hook ${i + 1}`} copied={copied} onCopy={copy} />
+                  <CopyButton id={`hook${i}`} text={h} label={t("copyHook", { number: i + 1 })} copied={copied} onCopy={copy} />
                 </li>
               ))}
             </ul>
           </div>
 
           <div>
-            <h3 className="text-lg font-bold">Then say these, in order</h3>
+            <h3 className="text-lg font-bold">{t("thenSay")}</h3>
             <ol className="mt-2 list-decimal space-y-2.5 pl-6 marker:font-bold marker:text-mute">
               {outline.points.map((p, i) => (
                 <li key={i} className={`text-[1.05rem] leading-snug ${isPlaceholder(p) ? "text-mute" : ""}`}>
@@ -159,23 +164,23 @@ export function CreatorPanel({ storyId, initialNotes, initialOutline, postedLabe
           </div>
 
           <div>
-            <h3 className="text-lg font-bold">Your take</h3>
+            <h3 className="text-lg font-bold">{t("yourTake")}</h3>
             <p className={`mt-2 text-[1.05rem] leading-snug ${isPlaceholder(outline.take) ? "text-mute" : ""}`}>{outline.take}</p>
           </div>
 
           <div>
-            <h3 className="text-lg font-bold">Close with</h3>
+            <h3 className="text-lg font-bold">{t("closeWith")}</h3>
             <p className="mt-2 text-[1.05rem] leading-snug">{outline.closing}</p>
           </div>
 
           <div>
-            <h3 className="text-lg font-bold">Caption</h3>
+            <h3 className="text-lg font-bold">{t("caption")}</h3>
             <p className="mt-2 text-[1.05rem] leading-snug">{outline.caption}</p>
             <p className="mt-1.5 text-link">{outline.hashtags.join(" ")}</p>
           </div>
 
           <div>
-            <h3 className="text-lg font-bold">Credit these sources</h3>
+            <h3 className="text-lg font-bold">{t("creditSources")}</h3>
             <ul className="mt-2 space-y-1 text-[0.95rem] text-mute">
               {outline.sources.map((s, i) => (
                 <li key={i} className="break-words">
@@ -188,13 +193,13 @@ export function CreatorPanel({ storyId, initialNotes, initialOutline, postedLabe
           <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
             <button type="button" className="btn btn-quiet" onClick={() => copy("script", script)}>
               <Icon name={copied === "script" ? "check" : "copy"} size={17} />
-              {copied === "script" ? "Copied" : "Copy script"}
+              {copied === "script" ? tc("copied") : t("copyScript")}
             </button>
             <button type="button" className="btn btn-quiet" onClick={() => copy("caption", caption)}>
               <Icon name={copied === "caption" ? "check" : "copy"} size={17} />
-              {copied === "caption" ? "Copied" : "Copy caption"}
+              {copied === "caption" ? tc("copied") : t("copyCaption")}
             </button>
-            <span className="num text-sm text-mute">About {outline.seconds} seconds out loud.</span>
+            <span className="num text-sm text-mute">{t("seconds", { seconds: outline.seconds })}</span>
           </div>
         </div>
       )}
@@ -202,19 +207,19 @@ export function CreatorPanel({ storyId, initialNotes, initialOutline, postedLabe
       <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-6">
         {posted ? (
           <>
-            <p className="font-semibold">Posted on {posted}.</p>
+            <p className="font-semibold">{t("postedOn", { date: posted })}</p>
             <button type="button" className="tool" onClick={togglePosted}>
               <Icon name="undo" size={16} />
-              Undo
+              {tc("undo")}
             </button>
           </>
         ) : (
           <>
             <button type="button" className="btn btn-quiet" onClick={togglePosted}>
               <Icon name="check" size={18} />
-              I posted this
+              {t("iPosted")}
             </button>
-            <p className="text-sm text-mute">Counts toward your daily streak.</p>
+            <p className="text-sm text-mute">{t("streakNote")}</p>
           </>
         )}
       </div>

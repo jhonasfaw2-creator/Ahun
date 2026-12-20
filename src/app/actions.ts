@@ -1,14 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
+import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, isLocale } from "@/i18n/config";
 import { EVENT, recordEvent } from "@/events/record";
 import { getAuth } from "@/lib/auth";
 import { requireUser } from "@/lib/session";
 import { USER_SETTING, setUserSetting } from "@/lib/settings";
-import { completeOnboarding } from "@/lib/users";
+import { completeOnboarding, setUserLanguage } from "@/lib/users";
 import { generateOutline, type Outline, type OutlineInput } from "@/creator/outline";
 import { sendDigest } from "@/digest/send";
 import { kickIngest } from "@/ingest/run";
@@ -61,7 +63,8 @@ export async function makeOutlineAction(id: number): Promise<{ ok: true; outline
   const user = await requireUser();
   const db = getDb();
   const detail = await getStory(db, user.id, id);
-  if (!detail) return { ok: false, error: "This story is no longer available." };
+  const gone = (await getTranslations("Creator"))("storyGone");
+  if (!detail) return { ok: false, error: gone };
   const input: OutlineInput = {
     headline: detail.card.headline,
     topicName: detail.card.topicName,
@@ -69,7 +72,7 @@ export async function makeOutlineAction(id: number): Promise<{ ok: true; outline
     items: detail.items.slice(0, 8).map((i) => ({ sourceName: i.source.name, title: i.title, url: i.url, summary: i.summary })),
   };
   const outline = await generateOutline(input);
-  if (!(await patchState(db, user.id, id, { outline: JSON.stringify(outline) }))) return { ok: false, error: "This story is no longer available." };
+  if (!(await patchState(db, user.id, id, { outline: JSON.stringify(outline) }))) return { ok: false, error: gone };
   await recordEvent(db, user.id, EVENT.outlineCreated, { storyId: id, generatedBy: outline.generatedBy });
   return { ok: true, outline };
 }
@@ -79,12 +82,17 @@ export async function makeOutlineAction(id: number): Promise<{ ok: true; outline
 export async function startAction(_prev: Notice | undefined, formData: FormData): Promise<Notice> {
   const user = await requireUser();
   const db = getDb();
+  const language = String(formData.get("language") ?? "");
   const result = await completeOnboarding(db, user.id, {
     country: String(formData.get("country") ?? ""),
-    language: String(formData.get("language") ?? ""),
+    language,
     topicIds: formData.getAll("topic").map(String),
   });
-  if (!result.ok) return { ok: false, message: result.error };
+  if (!result.ok) return { ok: false, message: await (await getTranslations("Onboarding.errors"))(result.code) };
+  if (isLocale(language)) {
+    const store = await cookies();
+    store.set(LOCALE_COOKIE, language, { maxAge: LOCALE_COOKIE_MAX_AGE, path: "/", sameSite: "lax" });
+  }
   kickIngest("onboarding");
   refresh();
   redirect("/");
@@ -126,22 +134,53 @@ export async function addSourceAction(_prev: Notice | undefined, formData: FormD
   const user = await requireUser();
   const input = String(formData.get("link") ?? "").trim();
   const topic = String(formData.get("topic") ?? "");
-  if (!input) return { ok: false, message: "Paste a link first. A website, a YouTube channel, a subreddit or a feed address all work." };
+  const t = await getTranslations("Actions");
+  if (!input) return { ok: false, message: t("pasteLink") };
   const db = getDb();
   const result = await addSourceFromInput(db, user.id, input, topic);
-  if (!result.ok) return { ok: false, message: result.error };
+  if (!result.ok) {
+    const reason = (code: string | undefined) => {
+      if (code === "timeout") return t("fetchTimeout");
+      if (code === "blocked") return t("fetchBlocked");
+      if (code === "http") return t("fetchHttp", { status: result.status ?? "" });
+      if (code === "too_large") return t("fetchTooLarge");
+      if (code === "bad_url") return t("fetchBadUrl");
+      return t("fetchNetwork");
+    };
+    const message =
+      result.code === "topic"
+        ? t("chooseTopicForSource")
+        : result.code === "duplicate"
+          ? t("alreadySource", { name: result.name ?? "" })
+          : result.code === "empty"
+            ? t("pasteLink")
+            : result.code === "scheme"
+              ? t("httpsOnly")
+              : result.code === "bad_url"
+                ? t("badLink")
+                : result.code === "youtube"
+                  ? t("youtubeChannel")
+                  : result.code === "no_feed"
+                    ? t("noFeed")
+                    : result.code === "unreadable"
+                      ? t("unreadableFeed")
+                      : result.code === "unreachable"
+                        ? t("couldNotReach", { reason: reason(result.fetchCode) })
+                        : t("somethingWrong");
+    return { ok: false, message };
+  }
   await recordEvent(db, user.id, EVENT.sourceAdded, { sourceId: result.source.id, topicId: result.source.topicId, kind: result.source.kind });
   refresh();
-  const n = result.preview.count;
-  return { ok: true, message: `Added ${result.source.name}. Found ${n} recent ${n === 1 ? "story" : "stories"}.` };
+  return { ok: true, message: t("addedSource", { name: result.source.name, count: result.preview.count }) };
 }
 
 export async function importOpmlAction(_prev: Notice | undefined, formData: FormData): Promise<Notice> {
   const user = await requireUser();
   const file = formData.get("file");
   const topic = String(formData.get("topic") ?? "");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose an OPML file first." };
-  if (file.size > 2_000_000) return { ok: false, message: "That file is larger than 2 MB. Split it into smaller OPML files." };
+  const t = await getTranslations("Actions");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: t("chooseFile") };
+  if (file.size > 2_000_000) return { ok: false, message: t("fileTooLarge") };
   try {
     const db = getDb();
     const result = await importOpml(db, user.id, await file.text(), topic);
@@ -150,10 +189,11 @@ export async function importOpmlAction(_prev: Notice | undefined, formData: Form
       kickIngest("import", result.sourceIds);
     }
     refresh();
-    const skipped = result.skipped ? ` ${result.skipped} were already in your sources.` : "";
-    return { ok: true, message: `Added ${result.added} ${result.added === 1 ? "source" : "sources"}.${skipped}` };
+    const skipped = result.skipped ? t("importedSkipped", { count: result.skipped }) : "";
+    return { ok: true, message: t("imported", { count: result.added, skipped }) };
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "Could not read that file." };
+    const message = err instanceof Error ? err.message : "";
+    return { ok: false, message: message.includes("OPML") ? t("invalidOpml") : message.includes("Unknown topic") ? t("unknownTopic") : t("couldNotReadFile") };
   }
 }
 
@@ -189,20 +229,39 @@ export async function saveDigestAction(_prev: Notice | undefined, formData: Form
   const db = getDb();
   const to = String(formData.get("to") ?? "").trim();
   const time = String(formData.get("time") ?? "");
-  if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { ok: false, message: "That email address does not look right." };
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, message: "Pick a time for the digest." };
+  const t = await getTranslations("Actions");
+  if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { ok: false, message: t("badEmail") };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, message: t("pickTime") };
   await setUserSetting(db, user.id, USER_SETTING.digestTo, to);
   await setUserSetting(db, user.id, USER_SETTING.digestTime, time);
   await setUserSetting(db, user.id, USER_SETTING.digestEnabled, formData.get("enabled") === "on" ? "1" : "0");
   refresh();
-  return { ok: true, message: "Saved." };
+  return { ok: true, message: t("saved") };
 }
 
 export async function sendTestDigestAction(): Promise<Notice> {
   const user = await requireUser();
+  const t = await getTranslations("Actions");
   const result = await sendDigest(getDb(), user.id);
-  if (result.sent) return { ok: true, message: `Sent. ${result.count ?? 0} ${result.count === 1 ? "story is" : "stories are"} in today's email.` };
-  return { ok: false, message: result.reason ?? "The email could not be sent." };
+  if (result.sent) return { ok: true, message: t("digestSent", { count: result.count ?? 0 }) };
+  const reason =
+    result.reason === "SMTP_URL is not set."
+      ? t("smtpMissing")
+      : result.reason === "No recipient address is set."
+        ? t("noRecipient")
+        : (result.reason ?? t("digestNotSent"));
+  return { ok: false, message: reason };
+}
+
+// --- Language ---------------------------------------------------------------------
+
+export async function setLanguageAction(locale: string): Promise<void> {
+  const user = await requireUser();
+  if (!isLocale(locale)) return;
+  await setUserLanguage(getDb(), user.id, locale);
+  const store = await cookies();
+  store.set(LOCALE_COOKIE, locale, { maxAge: LOCALE_COOKIE_MAX_AGE, path: "/", sameSite: "lax" });
+  refresh();
 }
 
 // --- Sign out ---------------------------------------------------------------------
@@ -210,5 +269,7 @@ export async function sendTestDigestAction(): Promise<Notice> {
 export async function logoutAction(): Promise<void> {
   await requireUser();
   await getAuth().api.signOut({ headers: await headers() });
+  const store = await cookies();
+  store.delete(LOCALE_COOKIE);
   redirect("/login");
 }

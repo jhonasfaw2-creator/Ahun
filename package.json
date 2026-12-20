@@ -35,6 +35,7 @@
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.12.1",
     "next": "^16.5.1",
+    "next-intl": "^4.17.4",
     "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
     "pg-boss": "^12.42.0",

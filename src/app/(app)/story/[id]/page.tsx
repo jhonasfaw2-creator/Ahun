@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { CreatorPanel } from "@/components/creator-panel";
 import { Icon } from "@/components/icons";
 import { StoryToolbar } from "@/components/story-shell";
 import { getDb } from "@/db/client";
+import { sourceLabel, topicName } from "@/i18n/labels";
 import { aiConfigured, cfg } from "@/lib/env";
-import { clock, dayMonth, plural, sourceLabel } from "@/lib/format";
+import { clock, dayMonth } from "@/lib/format";
 import { currentUser, requireUser } from "@/lib/session";
 import { localDate } from "@/lib/time";
 import type { Outline } from "@/creator/outline";
@@ -20,7 +22,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const user = await currentUser();
   const id = Number((await params).id);
   const detail = user && Number.isInteger(id) ? await getStory(getDb(), user.id, id) : null;
-  return { title: detail?.card.headline ?? "Story" };
+  const t = await getTranslations("Meta");
+  return { title: detail?.card.headline ?? t("story") };
 }
 
 function parseOutline(raw: string | null): Outline | null {
@@ -40,6 +43,11 @@ export default async function StoryPage({ params }: Params) {
   if (!Number.isInteger(id) || id < 1) notFound();
   const now = Date.now();
   const { tz } = cfg();
+  const t = await getTranslations("StoryPage");
+  const tu = await getTranslations("Units");
+  const tc = await getTranslations("Common");
+  const locale = await getLocale();
+  const dateLocale = locale === "am" ? "am" : "en-GB";
   const detail = await getStory(getDb(), user.id, id, now);
   if (!detail) notFound();
 
@@ -47,13 +55,13 @@ export default async function StoryPage({ params }: Params) {
   const first = items[0];
   const summary = items.map((i) => i.summary).sort((a, b) => b.length - a.length)[0] ?? card.summary;
   const today = localDate(now, tz);
-  const stamp = (ms: number) => (localDate(ms, tz) === today ? clock(ms, tz) : `${dayMonth(ms, tz)}, ${clock(ms, tz)}`);
+  const stamp = (ms: number) => (localDate(ms, tz) === today ? clock(ms, tz, dateLocale) : `${dayMonth(ms, tz, dateLocale)}, ${clock(ms, tz, dateLocale)}`);
 
   return (
     <article>
       <Link href="/" className="tool -ml-2.5">
         <Icon name="back" size={18} />
-        Today
+        {t("today")}
       </Link>
 
       {card.imageUrl && (
@@ -63,11 +71,12 @@ export default async function StoryPage({ params }: Params) {
 
       <h1 className="mt-5 text-[2rem] font-extrabold leading-[1.07] tracking-[-0.03em] md:text-[2.5rem]">{card.headline}</h1>
       <p className="mt-3 text-mute">
-        <span className="font-semibold text-ink">{card.topicName}.</span>
+        <span className="font-semibold text-ink">{topicName(locale, card.topicId, card.topicName)}.</span>
         {first && (
           <>
             {" "}
-            First reported by {first.source.name} at {stamp(first.publishedAt)}. {card.sourceCount > 1 ? `${plural(card.sourceCount, "outlet")} so far.` : "No one else has it yet."}
+            {t("firstReportedBy", { source: first.source.name, time: stamp(first.publishedAt) })}{" "}
+            {card.sourceCount > 1 ? t("outletsSoFar", { count: card.sourceCount }) : t("noOneElse")}
           </>
         )}
       </p>
@@ -80,9 +89,9 @@ export default async function StoryPage({ params }: Params) {
 
       <section aria-labelledby="coverage" className="mt-12">
         <h2 id="coverage" className="text-2xl font-extrabold tracking-tight">
-          Who covered it
+          {t("whoCovered")}
         </h2>
-        <p className="mt-1 text-mute">In the order each outlet published. Open any of them to read the original.</p>
+        <p className="mt-1 text-mute">{t("coverageIntro")}</p>
 
         <ol className="mt-7 ml-[7px] border-l-2 border-line-strong">
           {items.map((item, i) => (
@@ -92,12 +101,12 @@ export default async function StoryPage({ params }: Params) {
                 className={`absolute rounded-full border-2 border-ink ${i === 0 ? "-left-[9px] top-1 h-4 w-4 bg-sun" : "-left-[6px] top-[7px] h-2.5 w-2.5 bg-ink"}`}
               />
               <p className="flex items-center gap-2 text-[0.9rem] font-semibold text-ink">
-                {i === 0 && <span className="rounded-full bg-sun px-2 py-px text-[0.72rem] font-bold text-sun-ink">First</span>}
+                {i === 0 && <span className="rounded-full bg-sun px-2 py-px text-[0.72rem] font-bold text-sun-ink">{t("first")}</span>}
                 {stamp(item.publishedAt)}
               </p>
               <p className="text-[0.9rem] text-mute">
                 <span className="font-semibold text-ink">{item.source.name}</span>
-                {sourceLabel(item.source) && <span>, {sourceLabel(item.source)}</span>}
+                {sourceLabel(locale, item.source) && <span>, {sourceLabel(locale, item.source)}</span>}
               </p>
               <a
                 href={item.url}
@@ -113,13 +122,13 @@ export default async function StoryPage({ params }: Params) {
                   {item.isVideo && (
                     <span className="inline-flex items-center gap-1">
                       <Icon name="play" size={11} filled />
-                      Video
+                      {tc("video")}
                     </span>
                   )}
-                  {item.points > 0 && <span className="num">{item.points.toLocaleString("en")} points</span>}
+                  {item.points > 0 && <span className="num">{t("points", { points: item.points.toLocaleString(locale === "am" ? "am" : "en") })}</span>}
                   {item.commentsUrl && (
                     <a href={item.commentsUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                      Discussion
+                      {t("discussion")}
                     </a>
                   )}
                 </p>
@@ -133,7 +142,7 @@ export default async function StoryPage({ params }: Params) {
         storyId={card.id}
         initialNotes={detail.notes}
         initialOutline={parseOutline(detail.outline)}
-        postedLabel={detail.postedAt ? dayMonth(detail.postedAt, tz) : null}
+        postedLabel={detail.postedAt ? dayMonth(detail.postedAt, tz, dateLocale) : null}
         aiReady={aiConfigured()}
       />
     </article>

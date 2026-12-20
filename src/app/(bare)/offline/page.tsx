@@ -1,18 +1,24 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Wordmark } from "@/components/wordmark";
 
-export const metadata: Metadata = { title: "Offline" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Meta");
+  return { title: t("offline") };
+}
 
-export default function OfflinePage() {
+export default async function OfflinePage() {
+  const t = await getTranslations("Offline");
+  const tc = await getTranslations("Common");
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-6 py-12">
-      <Wordmark href={null} size="lg" />
+      <Wordmark href={null} size="lg" ariaLabel={tc("homeAria")} />
       <div>
-        <h1 className="text-[1.6rem] font-extrabold leading-tight tracking-tight">You are offline</h1>
-        <p className="mt-1.5 text-mute">Stories you opened before are still on this device. Go back and open one, or reconnect to see today’s feed.</p>
+        <h1 className="text-[1.6rem] font-extrabold leading-tight tracking-tight">{t("title")}</h1>
+        <p className="mt-1.5 text-mute">{t("body")}</p>
       </div>
       <a href="/" className="btn self-start">
-        Try again
+        {t("retry")}
       </a>
     </main>
   );

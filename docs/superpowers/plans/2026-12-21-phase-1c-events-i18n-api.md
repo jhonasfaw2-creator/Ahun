@@ -66,10 +66,10 @@
 - `tests/i18n.test.ts`: locale guard, message catalogs have identical key sets and no empty values, Amharic catalog is actually translated (not equal to English), language update helper persists only supported locales.
 
 **Steps:**
-- [ ] Install `next-intl@4` and wire plugin/request config/provider.
-- [ ] Create `messages/en.json` and `messages/am.json` with all interface strings; replace hardcoded strings in pages/components/actions; translate country names and source labels.
-- [ ] Add the Settings language switch and persist language on change.
-- [ ] `npm run typecheck`, `npm test` and a production build pass. Tick ROADMAP, run `npm run progress`, update README/ARCHITECTURE. Commit `feat(i18n): English and Amharic interface with language switch`, push.
+- [x] Install `next-intl@4` and wire plugin/request config/provider.
+- [x] Create `messages/en.json` and `messages/am.json` with all interface strings; replace hardcoded strings in pages/components/actions; translate country names and source labels.
+- [x] Add the Settings language switch and persist language on change.
+- [x] `npm run typecheck`, `npm test` and a production build pass. Tick ROADMAP, run `npm run progress`, update README/ARCHITECTURE. Commit `feat(i18n): English and Amharic interface with language switch`, push.
 
 ### Task 3: Authenticated `/api/v1` JSON API
 

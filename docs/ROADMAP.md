@@ -9,9 +9,9 @@ Progress bars are updated with `npm run progress` (added in phase 0).
 <!-- progress:start -->
 | Phase | Progress | Done |
 | --- | --- | --- |
-| **Overall** | `███░░░░░░░░░░░░░░░░░` 16% | 14 / 87 |
+| **Overall** | `███░░░░░░░░░░░░░░░░░` 17% | 15 / 87 |
 | 0 · Ground truth | `████████████████████` 100% | 6 / 6 |
-| 1 · Platform | `████████████████░░░░` 80% | 8 / 10 |
+| 1 · Platform | `██████████████████░░` 90% | 9 / 10 |
 | 2 · Global news engine | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
 | 3 · Reader | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
 | 4 · AI layer | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 9 |
@@ -44,7 +44,7 @@ From one reader on SQLite to many users on Postgres.
 - [x] Accounts with Better Auth: email, Google
 - [x] Per-user data: topics, sources, story state, keywords, settings
 - [x] Onboarding for new users (pick country, language, topics)
-- [ ] Interface in English and Amharic (next-intl), language switch
+- [x] Interface in English and Amharic (next-intl), language switch
 - [ ] `/api/v1` JSON API with auth, for the Telegram Mini App and future mobile app
 - [x] Product event table (`events`) and helper to record events
 - [x] All v1 tests ported and passing on Postgres

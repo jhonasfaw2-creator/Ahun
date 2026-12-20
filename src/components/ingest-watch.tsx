@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { refreshNowAction } from "@/app/actions";
 import { Icon } from "@/components/icons";
@@ -39,6 +40,7 @@ function useIngestWatcher() {
 
 /** Mounted on Today: records the visit, triggers a refresh when feeds are stale, and picks up new stories. */
 export function AutoRefresh({ expectFetching = false, quiet = false }: { expectFetching?: boolean; quiet?: boolean }) {
+  const t = useTranslations("IngestWatch");
   const { busy, watch } = useIngestWatcher();
 
   useEffect(() => {
@@ -56,26 +58,27 @@ export function AutoRefresh({ expectFetching = false, quiet = false }: { expectF
 
   return busy && !quiet ? (
     <p role="status" className="mt-3 text-sm text-mute">
-      Checking your sources for new stories…
+      {t("checking")}
     </p>
   ) : null;
 }
 
 export function RefreshButton() {
+  const t = useTranslations("IngestWatch");
   const { busy, watch } = useIngestWatcher();
   return (
     <button
       type="button"
       className="tool"
       disabled={busy}
-      aria-label="Check for new stories"
+      aria-label={t("refreshAria")}
       onClick={async () => {
         await refreshNowAction();
         watch();
       }}
     >
       <Icon name="refresh" size={18} className={busy ? "animate-spin" : ""} />
-      {busy ? "Checking" : "Refresh"}
+      {busy ? t("checkingButton") : t("refresh")}
     </button>
   );
 }

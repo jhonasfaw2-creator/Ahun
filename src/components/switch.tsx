@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 
 export function ActionSwitch({ on, action, label }: { on: boolean; action: (next: boolean) => Promise<void>; label: string }) {
@@ -31,18 +32,19 @@ export function ActionSwitch({ on, action, label }: { on: boolean; action: (next
 }
 
 const LEVELS = [
-  { label: "Less", value: 0.5 },
-  { label: "Normal", value: 1 },
-  { label: "More", value: 1.6 },
-];
+  { labelKey: "less", value: 0.5 },
+  { labelKey: "normal", value: 1 },
+  { labelKey: "more", value: 1.6 },
+] as const;
 
 export function BoostControl({ value, action, name }: { value: number; action: (boost: number) => Promise<void>; name: string }) {
+  const t = useTranslations("Boost");
   const nearest = LEVELS.reduce((a, b) => (Math.abs(b.value - value) < Math.abs(a.value - value) ? b : a)).value;
   const [current, setCurrent] = useState(nearest);
   const [, start] = useTransition();
   useEffect(() => setCurrent(nearest), [nearest]);
   return (
-    <div role="radiogroup" aria-label={`How much ${name} to show`} className="inline-flex rounded-full border border-line-strong p-0.5">
+    <div role="radiogroup" aria-label={t("aria", { topic: name })} className="inline-flex rounded-full border border-line-strong p-0.5">
       {LEVELS.map((l) => (
         <button
           key={l.value}
@@ -57,7 +59,7 @@ export function BoostControl({ value, action, name }: { value: number; action: (
           }}
           className={`min-h-10 rounded-full px-3.5 text-sm font-semibold ${current === l.value ? "bg-ink text-paper" : "text-mute hover:text-ink"}`}
         >
-          {l.label}
+          {t(l.labelKey)}
         </button>
       ))}
     </div>

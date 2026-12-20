@@ -10,7 +10,7 @@ export function Sunmark({ size = 28 }: { size?: number }) {
   );
 }
 
-export function Wordmark({ href = "/", size = "md" }: { href?: string | null; size?: "md" | "lg" }) {
+export function Wordmark({ href = "/", size = "md", ariaLabel = "Ahun, home" }: { href?: string | null; size?: "md" | "lg"; ariaLabel?: string }) {
   const big = size === "lg";
   const inner = (
     <span className="inline-flex items-center gap-2.5">
@@ -24,7 +24,7 @@ export function Wordmark({ href = "/", size = "md" }: { href?: string | null; si
     </span>
   );
   return href ? (
-    <Link href={href} aria-label="Ahun, home" className="inline-flex rounded-md">
+    <Link href={href} aria-label={ariaLabel} className="inline-flex rounded-md">
       {inner}
     </Link>
   ) : (

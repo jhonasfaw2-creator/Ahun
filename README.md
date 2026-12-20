@@ -8,16 +8,16 @@ It also has a **creator mode** for people who post about the news: write your an
 
 ## Project status
 
-**16% complete** — 14 of 87 roadmap items.
+**17% complete** — 15 of 87 roadmap items.
 
 ```
-Overall     ███░░░░░░░░░░░░░░░░░  16%   14 / 87
+Overall     ███░░░░░░░░░░░░░░░░░  17%   15 / 87
 Phase 0     ████████████████████ 100%    6 / 6
-Phase 1     ████████████████░░░░  80%    8 / 10
+Phase 1     ██████████████████░░  90%    9 / 10
 Phase 2–8   ░░░░░░░░░░░░░░░░░░░░   0%    0 / 70
 ```
 
-Phase 1 (Platform) is in progress: Postgres, the pg-boss worker, accounts, per-user data and onboarding are done. Next are the Amharic/English interface and `/api/v1`. The full breakdown is in [docs/ROADMAP.md](docs/ROADMAP.md).
+Phase 1 (Platform) is almost done: Postgres, the pg-boss worker, accounts, per-user data, onboarding, product events and the English/Amharic interface are complete. Next is `/api/v1` for the Telegram Mini App and mobile app. The full breakdown is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What you get
 
@@ -31,6 +31,7 @@ Phase 1 (Platform) is in progress: Postgres, the pg-boss worker, accounts, per-u
 - **Morning digest.** Your top stories by email at the time you choose.
 - **Search** across the last 30 days.
 - **Installable and offline.** Add it to your phone's home screen. Pages you have opened stay readable without a connection.
+- **English and Amharic.** Switch the interface in Settings. Stories stay in the language of their outlet.
 - **Light and dark**, on a layout built for phones first.
 
 ### Creator mode
@@ -173,6 +174,9 @@ src/stories/    Clustering, ranking, queries, personal story state
 src/sources/    Adding sources, OPML
 src/creator/    Post outlines and the optional AI call
 src/digest/     Morning email
+src/i18n/       Locale resolution and shared labels
+src/events/     Product event recording
+messages/       English and Amharic interface catalogs
 src/worker/     Background jobs on pg-boss
 src/lib/        Auth, sessions, settings, users, countries, time, text
 src/packs/      Built-in topics and sources

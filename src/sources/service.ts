@@ -5,26 +5,47 @@ import { discoverSource, DiscoveryError, type Discovered } from "@/ingest/discov
 import { ingestAll } from "@/ingest/run";
 import { FetchError } from "@/ingest/safe-fetch";
 
+export type AddSourceErrorCode =
+  | "topic"
+  | "duplicate"
+  | "empty"
+  | "scheme"
+  | "bad_url"
+  | "youtube"
+  | "no_feed"
+  | "unreadable"
+  | "unreachable"
+  | "unknown";
+
 export type AddSourceResult =
   | { ok: true; source: Source; preview: Discovered["preview"] }
-  | { ok: false; error: string };
+  | {
+      ok: false;
+      error: string;
+      code: AddSourceErrorCode;
+      name?: string;
+      fetchCode?: string;
+      status?: number;
+    };
 
 /** Add a source from anything the user pastes, fetch it once, and turn its topic on for that user. */
 export async function addSourceFromInput(db: Db, userId: string, input: string, topicId: string): Promise<AddSourceResult> {
   const [topic] = await db.select().from(topics).where(eq(topics.id, topicId)).limit(1);
-  if (!topic) return { ok: false, error: "Pick a topic for this source." };
+  if (!topic) return { ok: false, code: "topic", error: "Pick a topic for this source." };
 
   let found: Discovered;
   try {
     found = await discoverSource(input);
   } catch (err) {
-    if (err instanceof DiscoveryError) return { ok: false, error: err.message };
-    if (err instanceof FetchError) return { ok: false, error: `Could not reach that address: ${err.message}.` };
-    return { ok: false, error: err instanceof Error ? err.message : "Something went wrong while checking that link." };
+    if (err instanceof DiscoveryError) {
+      return { ok: false, code: err.code, error: err.message, fetchCode: err.fetchCode, status: err.status };
+    }
+    if (err instanceof FetchError) return { ok: false, code: "unreachable", fetchCode: err.code, status: err.status, error: `Could not reach that address: ${err.message}.` };
+    return { ok: false, code: "unknown", error: err instanceof Error ? err.message : "Something went wrong while checking that link." };
   }
 
   const [existing] = await db.select().from(sources).where(eq(sources.url, found.url)).limit(1);
-  if (existing) return { ok: false, error: `${existing.name} is already in your sources.` };
+  if (existing) return { ok: false, code: "duplicate", name: existing.name, error: `${existing.name} is already in your sources.` };
 
   const [source] = await db
     .insert(sources)

@@ -2,27 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Icon, type IconName } from "@/components/icons";
 import { Wordmark } from "@/components/wordmark";
 
 interface Item {
   href: string;
-  label: string;
+  labelKey: "today" | "search" | "saved" | "posted" | "topics" | "sources" | "digest" | "settings";
   icon: IconName;
 }
 
 const MAIN: Item[] = [
-  { href: "/", label: "Today", icon: "today" },
-  { href: "/search", label: "Search", icon: "search" },
-  { href: "/saved", label: "Saved", icon: "bookmark" },
-  { href: "/posted", label: "Posted", icon: "posted" },
+  { href: "/", labelKey: "today", icon: "today" },
+  { href: "/search", labelKey: "search", icon: "search" },
+  { href: "/saved", labelKey: "saved", icon: "bookmark" },
+  { href: "/posted", labelKey: "posted", icon: "posted" },
 ];
 
 const MANAGE: Item[] = [
-  { href: "/topics", label: "Topics", icon: "topics" },
-  { href: "/sources", label: "Sources", icon: "sources" },
-  { href: "/digest", label: "Digest", icon: "mail" },
-  { href: "/settings", label: "Settings", icon: "settings" },
+  { href: "/topics", labelKey: "topics", icon: "topics" },
+  { href: "/sources", labelKey: "sources", icon: "sources" },
+  { href: "/digest", labelKey: "digest", icon: "mail" },
+  { href: "/settings", labelKey: "settings", icon: "settings" },
 ];
 
 const PHONE: Item[] = [MAIN[0], MANAGE[0], MAIN[2], MAIN[3], MANAGE[3]];
@@ -33,6 +34,8 @@ function useActive() {
 }
 
 export function Sidebar() {
+  const t = useTranslations("Nav");
+  const tc = useTranslations("Common");
   const active = useActive();
   const link = (it: Item) => (
     <li key={it.href}>
@@ -44,16 +47,16 @@ export function Sidebar() {
         }`}
       >
         <Icon name={it.icon} size={19} />
-        {it.label}
+        {t(it.labelKey)}
       </Link>
     </li>
   );
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-8 px-4 py-8 md:flex">
       <div className="px-2">
-        <Wordmark />
+        <Wordmark ariaLabel={tc("homeAria")} />
       </div>
-      <nav aria-label="Main" className="flex flex-col gap-6">
+      <nav aria-label={t("main")} className="flex flex-col gap-6">
         <ul className="flex flex-col gap-1">{MAIN.map(link)}</ul>
         <ul className="flex flex-col gap-1 border-t border-line pt-5">{MANAGE.map(link)}</ul>
       </nav>
@@ -62,9 +65,10 @@ export function Sidebar() {
 }
 
 export function PhoneBar() {
+  const t = useTranslations("Nav");
   const active = useActive();
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+    <nav aria-label={t("main")} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
       <ul className="mx-auto flex max-w-xl items-stretch justify-around">
         {PHONE.map((it) => {
           const on = active(it.href);
@@ -77,7 +81,7 @@ export function PhoneBar() {
               >
                 {on && <span className="absolute inset-x-6 top-0 h-[3px] rounded-b-full bg-ink" />}
                 <Icon name={it.icon} size={22} />
-                {it.label}
+                {t(it.labelKey)}
               </Link>
             </li>
           );

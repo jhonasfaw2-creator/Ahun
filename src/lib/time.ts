@@ -32,13 +32,13 @@ export function parseClock(hhmm: string): number {
 }
 
 /** "Saturday, 12 December" */
-export function longDay(ms: number, tz: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: safeTz(tz), weekday: "long", day: "numeric", month: "long" }).format(new Date(ms));
+export function longDay(ms: number, tz: string, locale = "en-GB"): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: safeTz(tz), weekday: "long", day: "numeric", month: "long" }).format(new Date(ms));
 }
 
 /** "12 Dec, 14:05" */
-export function shortStamp(ms: number, tz: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: safeTz(tz), day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
+export function shortStamp(ms: number, tz: string, locale = "en-GB"): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: safeTz(tz), day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
 }
 
 /** "now", "5m", "3h", "2d", "3w" */

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getDb } from "@/db/client";
 import { topics } from "@/db/schema";
 import { AutoRefresh, RefreshButton } from "@/components/ingest-watch";
@@ -8,9 +9,9 @@ import { EmptyState } from "@/components/page-header";
 import { Onboarding } from "@/components/onboarding";
 import { StoryRow } from "@/components/story-row";
 import { StoryShell } from "@/components/story-shell";
+import { topicName } from "@/i18n/labels";
 import { DEFAULT_TOPIC_IDS } from "@/packs/catalog";
 import { cfg } from "@/lib/env";
-import { plural } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { longDay } from "@/lib/time";
 import { isIngesting } from "@/ingest/run";
@@ -22,6 +23,10 @@ type Search = { topic?: string; view?: string; more?: string; pick?: string };
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<Search> }) {
   const user = await requireUser();
+  const t = await getTranslations("Today");
+  const tu = await getTranslations("Units");
+  const locale = await getLocale();
+  const dateLocale = locale === "am" ? "am" : "en-GB";
   const sp = await searchParams;
   const db = getDb();
   const now = Date.now();
@@ -52,20 +57,20 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <header>
-        <h1 className="text-[2rem] font-extrabold leading-[1.02] tracking-[-0.035em] md:text-[2.6rem]">{longDay(now, tz).replace(",", "")}</h1>
+        <h1 className="text-[2rem] font-extrabold leading-[1.02] tracking-[-0.035em] md:text-[2.6rem]">{longDay(now, tz, dateLocale).replace(",", "")}</h1>
         <div className="mt-2.5 flex items-center justify-between gap-3">
         <p className="text-mute">
           {view === "read"
-            ? `${plural(data.cards.length, "story", "stories")} you read in the last three days.`
+            ? tu("readSummary", { count: data.cards.length })
             : nothingYet
               ? ingesting
-                ? "Getting your first stories."
-                : "Nothing has come in yet."
+                ? t("gettingFirst")
+                : t("nothingYet")
               : left === 0
-              ? "Nothing waiting for you."
+              ? t("nothingWaiting")
               : data.newCount > 0
-                ? `${plural(left, "story", "stories")} to read, ${data.newCount} new since you last opened Ahun.`
-                : `${plural(left, "story", "stories")} to read.`}
+                ? t("toReadNew", { stories: tu("story", { count: left }), newCount: data.newCount })
+                : t("toRead", { stories: tu("story", { count: left }) })}
         </p>
         <span className="-mr-2.5 shrink-0"><RefreshButton /></span>
         </div>
@@ -78,18 +83,18 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       </header>
 
       {data.topics.length > 1 && (
-        <nav aria-label="Topics" className="sticky top-0 z-20 -mx-5 mt-5 bg-paper/95 px-5 py-3 backdrop-blur md:-mx-8 md:px-8">
+        <nav aria-label={t("topicsAria")} className="sticky top-0 z-20 -mx-5 mt-5 bg-paper/95 px-5 py-3 backdrop-blur md:-mx-8 md:px-8">
           <ul className="no-scrollbar flex gap-2 overflow-x-auto">
             <li>
               <Link href={href({ view: view === "read" ? "read" : undefined })} aria-current={!topic ? "page" : undefined} className={`chip ${!topic ? "chip-on" : ""}`}>
-                All
+                {t("all")}
               </Link>
             </li>
-            {data.topics.map((t) => (
-              <li key={t.id}>
-                <Link href={href({ topic: t.id, view: view === "read" ? "read" : undefined })} aria-current={topic === t.id ? "page" : undefined} className={`chip ${topic === t.id ? "chip-on" : ""}`}>
-                  {t.name}
-                  {t.unread > 0 && <span className="num ml-1.5 opacity-70">{t.unread}</span>}
+            {data.topics.map((chip) => (
+              <li key={chip.id}>
+                <Link href={href({ topic: chip.id, view: view === "read" ? "read" : undefined })} aria-current={topic === chip.id ? "page" : undefined} className={`chip ${topic === chip.id ? "chip-on" : ""}`}>
+                  {topicName(locale, chip.id, chip.name)}
+                  {chip.unread > 0 && <span className="num ml-1.5 opacity-70">{chip.unread}</span>}
                 </Link>
               </li>
             ))}
@@ -98,14 +103,14 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       )}
 
       {nothingYet && ingesting && (
-        <EmptyState title="Fetching your first stories">
-          Ahun is reading your sources now. This takes about a minute the first time, and the page will fill in by itself.
+        <EmptyState title={t("fetchingTitle")}>
+          {t("fetchingBody")}
         </EmptyState>
       )}
 
       {nothingYet && !ingesting && (
-        <EmptyState title="No stories yet" action={<Link href="/sources" className="btn btn-quiet">Check your sources</Link>}>
-          Nothing came back from the topics you follow in the last day. Use Refresh above to try again. If it stays empty, one of your sources may be down.
+        <EmptyState title={t("noStoriesTitle")} action={<Link href="/sources" className="btn btn-quiet">{t("checkSources")}</Link>}>
+          {t("noStoriesBody")}
         </EmptyState>
       )}
 
@@ -120,9 +125,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       {view === "today" && data.hasMore && (
         <div className="mt-8 flex flex-col items-start gap-2">
           <Link href={href({ topic, more: more + 1 })} scroll={false} className="btn btn-quiet">
-            Show {PAGE_STEP} more
+            {t("showMore", { step: PAGE_STEP })}
           </Link>
-          <p className="text-sm text-mute">{plural(data.unreadTotal - data.cards.length, "more story", "more stories")} below the cut.</p>
+          <p className="text-sm text-mute">{tu("moreBelow", { count: data.unreadTotal - data.cards.length })}</p>
         </div>
       )}
 
@@ -131,7 +136,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       {view === "read" && (
         <div className="mt-8">
           <Link href={href({ topic })} className="btn btn-quiet">
-            Back to today
+            {t("backToToday")}
           </Link>
         </div>
       )}

@@ -41,6 +41,7 @@ One process serves the pages. A pg-boss worker runs the jobs: it ticks every min
 | Database | Postgres 17 with pgvector | One database for the app and the job queue. Vector columns are ready for grouping and AI features in later phases. |
 | Queue | pg-boss | Jobs live in Postgres, so there is no extra service to run or back up. At most one ingest runs at a time, across every process. |
 | ORM and migrations | Drizzle ORM and drizzle-kit | Type-safe queries and plain SQL migrations. The app connects with `pg` (node-postgres); tests use PGlite, an in-process Postgres with pgvector, so they need no Docker. |
+| Localisation | next-intl 4 | English and Amharic with no locale-prefixed routes. The locale comes from a cookie, then the signed-in reader's saved language, then English. |
 | Styling | Tailwind CSS 4 with CSS variables | Design tokens live in one file, `src/app/globals.css`, and switch for dark mode. |
 | Fonts | Schibsted Grotesk (variable) and Noto Sans Ethiopic | A news typeface with a strong weight range, and correct rendering of አሁን. Both are self-hosted. |
 | Parsing | `fast-xml-parser` | RSS, Atom, RDF and JSON Feed. |
@@ -48,7 +49,7 @@ One process serves the pages. A pg-boss worker runs the jobs: it ticks every min
 | Email | `nodemailer` | Any SMTP server. |
 | Validation | `zod` | Validates the AI reply before it reaches the interface. |
 | Auth | Better Auth (email and password, optional Google) | Owns users, sessions and accounts, and works with no external service. The Drizzle adapter stores everything in the same Postgres database. |
-| Tests | Vitest | 178 tests run on PGlite. 3 pg-boss worker tests run on a real Postgres when `AHUN_TEST_PG_URL` is set. Feeds are served from local fixture servers. |
+| Tests | Vitest | 186 tests run on PGlite. 3 pg-boss worker tests run on a real Postgres when `AHUN_TEST_PG_URL` is set. Feeds are served from local fixture servers. |
 
 ## 4. Phases
 
@@ -203,7 +204,11 @@ Every tappable control has a target of at least 40 px. Focus is always visible. 
 
 Plain verbs, sentence case, no filler. A button names what it does ("Add source", "Make a post"). Errors say what happened and what to do next, and do not apologise. Empty screens invite the next step.
 
-### 7.7 Installable and offline
+### 7.7 Languages
+
+English and Amharic are complete interface languages; story, feed and creator text stays in the language of its outlet. Messages live in `messages/en.json` and `messages/am.json` with matching keys. The locale comes from the `ahun_locale` cookie, then the signed-in reader's saved `users.language`, then English. Readers switch in Settings; the onboarding language select updates both the account and the cookie. Dates, numbers, country names, source types, topic names and error notices follow the interface language, while the digest email uses the reader's saved language.
+
+### 7.8 Installable and offline
 
 `public/sw.js` is a small hand-written service worker. Static assets are cache-first. Page navigations are network-first and each successful page is cached (up to 60), so a story you opened stays readable offline. Pages you never opened show a friendly offline screen. The sign-in page asks the worker to clear its caches, so a shared device keeps nothing after a different person signs in.
 
@@ -243,7 +248,7 @@ The outline lives in `src/creator/outline.ts`.
 
 ## 11. Testing
 
-`npm test` runs 172 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, the query layer, accounts and sessions, per-user data isolation, onboarding, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout and the v1 importer.
+`npm test` runs 186 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, the query layer, accounts and sessions, per-user data isolation, onboarding, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout, product events, the English and Amharic catalogs, and the v1 importer.
 
 The pg-boss worker tests need a real Postgres server. `npm test` skips them. Run them with:
 

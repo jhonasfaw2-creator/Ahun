@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { hideStoryAction, readStoryAction, saveStoryAction } from "@/app/actions";
 import { Icon } from "@/components/icons";
@@ -8,6 +9,8 @@ type Mode = "feed" | "list";
 
 /** Wraps a story row with its actions. Marking read or hiding collapses the row with an Undo. */
 export function StoryShell({ id, saved, mode, children }: { id: number; saved: boolean; mode: Mode; children: ReactNode }) {
+  const t = useTranslations("StoryActions");
+  const tc = useTranslations("Common");
   const [isSaved, setSaved] = useState(saved);
   const [gone, setGone] = useState<null | "read" | "hidden">(null);
   const [, start] = useTransition();
@@ -15,7 +18,7 @@ export function StoryShell({ id, saved, mode, children }: { id: number; saved: b
   if (gone) {
     return (
       <div role="status" className="flex items-center justify-between gap-3 border-b border-line py-3 text-[0.95rem] text-mute">
-        <span>{gone === "read" ? "Marked as read." : "Hidden from your feed."}</span>
+        <span>{gone === "read" ? t("markedRead") : t("hidden")}</span>
         <button
           type="button"
           className="tool"
@@ -29,7 +32,7 @@ export function StoryShell({ id, saved, mode, children }: { id: number; saved: b
           }}
         >
           <Icon name="undo" size={16} />
-          Undo
+          {tc("undo")}
         </button>
       </div>
     );
@@ -52,7 +55,7 @@ export function StoryShell({ id, saved, mode, children }: { id: number; saved: b
           }}
         >
           <Icon name="bookmark" size={18} filled={isSaved} />
-          {isSaved ? "Saved" : "Save"}
+          {isSaved ? t("saved") : t("save")}
         </button>
         {mode === "feed" && (
           <>
@@ -67,7 +70,7 @@ export function StoryShell({ id, saved, mode, children }: { id: number; saved: b
               }}
             >
               <Icon name="check" size={18} />
-              Mark read
+              {t("markRead")}
             </button>
             <button
               type="button"
@@ -80,7 +83,7 @@ export function StoryShell({ id, saved, mode, children }: { id: number; saved: b
               }}
             >
               <Icon name="x" size={18} />
-              Hide
+              {t("hide")}
             </button>
           </>
         )}
@@ -91,6 +94,7 @@ export function StoryShell({ id, saved, mode, children }: { id: number; saved: b
 
 /** The toolbar on a story page. Opening a story marks it read, and you can undo that here. */
 export function StoryToolbar({ id, saved, read }: { id: number; saved: boolean; read: boolean }) {
+  const t = useTranslations("StoryActions");
   const [isSaved, setSaved] = useState(saved);
   const [isRead, setRead] = useState(true);
   const [, start] = useTransition();
@@ -116,7 +120,7 @@ export function StoryToolbar({ id, saved, read }: { id: number; saved: boolean; 
         }}
       >
         <Icon name="bookmark" size={18} filled={isSaved} />
-        {isSaved ? "Saved" : "Save for later"}
+        {isSaved ? t("saved") : t("saveForLater")}
       </button>
       <button
         type="button"
@@ -131,7 +135,7 @@ export function StoryToolbar({ id, saved, read }: { id: number; saved: boolean; 
         }}
       >
         <Icon name="check" size={18} />
-        {isRead ? "Read. Mark unread" : "Mark read"}
+        {isRead ? t("readUnmark") : t("markRead")}
       </button>
     </div>
   );

@@ -36,12 +36,12 @@ export function sourceLabel(s: { country: string | null; type: string }): string
   return [countryName(s.country), typeLabel(s.type)].filter(Boolean).join(", ");
 }
 
-export function clock(ms: number, tz: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
+export function clock(ms: number, tz: string, locale = "en-GB"): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
 }
 
-export function dayMonth(ms: number, tz: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "numeric", month: "short" }).format(new Date(ms));
+export function dayMonth(ms: number, tz: string, locale = "en-GB"): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: tz, day: "numeric", month: "short" }).format(new Date(ms));
 }
 
 export function safeNext(next: string | null | undefined): string {

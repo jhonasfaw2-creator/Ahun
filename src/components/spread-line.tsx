@@ -1,3 +1,4 @@
+import { getLocale, getTranslations } from "next-intl/server";
 import type { SourceChip } from "@/stories/queries";
 
 /**
@@ -37,18 +38,22 @@ export function layoutSpread(points: Array<Pick<SourceChip, "name" | "at">>, now
   return { dots, lastDotX, nowX };
 }
 
-function clock(ms: number, tz: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
+function clock(ms: number, tz: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
 }
 
-export function SpreadLine({ points, now, tz, className = "" }: { points: Array<Pick<SourceChip, "name" | "at">>; now: number; tz: string; className?: string }) {
+export async function SpreadLine({ points, now, tz, className = "" }: { points: Array<Pick<SourceChip, "name" | "at">>; now: number; tz: string; className?: string }) {
   if (!points.length) return null;
+  const t = await getTranslations("Spread");
+  const tu = await getTranslations("Units");
+  const locale = await getLocale();
+  const clockLocale = locale === "am" ? "am" : "en-GB";
   const { dots, lastDotX, nowX } = layoutSpread(points, now);
   const first = dots[0];
   const label =
     dots.length === 1
-      ? `Reported by ${first.name} only.`
-      : `Reported by ${dots.length} outlets. First was ${first.name}, at ${clock(first.at, tz)}.`;
+      ? t("single", { name: first.name })
+      : t("many", { outlets: tu("outlet", { count: dots.length }), name: first.name, time: clock(first.at, tz, clockLocale) });
 
   return (
     <svg role="img" aria-label={label} width="100%" height="22" className={`block overflow-visible ${className}`}>
@@ -62,11 +67,11 @@ export function SpreadLine({ points, now, tz, className = "" }: { points: Array<
       {dots.map((d, i) =>
         d.first ? (
           <circle key={i} cx={`${d.x}%`} cy="11" r="5.5" fill="var(--sun)" stroke="var(--ink)" strokeWidth="2">
-            <title>{`${d.name}, first, ${clock(d.at, tz)}`}</title>
+            <title>{t("dotFirst", { name: d.name, time: clock(d.at, tz, clockLocale) })}</title>
           </circle>
         ) : (
           <circle key={i} cx={`${d.x}%`} cy="11" r="3.5" fill="var(--ink)" stroke="var(--paper)" strokeWidth="1.5">
-            <title>{`${d.name}, ${clock(d.at, tz)}`}</title>
+            <title>{t("dot", { name: d.name, time: clock(d.at, tz, clockLocale) })}</title>
           </circle>
         ),
       )}

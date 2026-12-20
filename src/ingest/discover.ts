@@ -13,8 +13,15 @@ export interface Discovered {
   preview: { count: number; latestTitle?: string };
 }
 
+export type DiscoveryErrorCode = "empty" | "scheme" | "bad_url" | "youtube" | "no_feed" | "unreadable" | "unreachable";
+
 export class DiscoveryError extends Error {
-  constructor(message: string) {
+  constructor(
+    public code: DiscoveryErrorCode,
+    message: string,
+    public fetchCode?: string,
+    public status?: number,
+  ) {
     super(message);
     this.name = "DiscoveryError";
   }
@@ -36,21 +43,21 @@ export type Plan =
 
 export function planDiscovery(input: string): Plan {
   const trimmed = input.trim();
-  if (!trimmed) throw new DiscoveryError("Paste a link to a website, feed, YouTube channel or subreddit.");
+  if (!trimmed) throw new DiscoveryError("empty", "Paste a link to a website, feed, YouTube channel or subreddit.");
 
   const sub = trimmed.match(/^\/?r\/([A-Za-z0-9_]{2,21})\/?$/);
   if (sub) return { plan: "feed", kind: "reddit", url: `https://www.reddit.com/r/${sub[1]}/top/.rss?t=day`, type: "community", label: `r/${sub[1]}` };
 
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) && !/^https?:\/\//i.test(trimmed)) {
-    throw new DiscoveryError("Only http and https links are supported.");
+    throw new DiscoveryError("scheme", "Only http and https links are supported.");
   }
   let url: URL;
   try {
     url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
   } catch {
-    throw new DiscoveryError("That does not look like a link.");
+    throw new DiscoveryError("bad_url", "That does not look like a link.");
   }
-  if (!/^https?:$/.test(url.protocol)) throw new DiscoveryError("Only http and https links are supported.");
+  if (!/^https?:$/.test(url.protocol)) throw new DiscoveryError("scheme", "Only http and https links are supported.");
   const host = url.hostname.toLowerCase().replace(/^(www|m)\./, "");
 
   if (host === "youtube.com" || host === "youtu.be") {
@@ -129,13 +136,13 @@ async function youtubeChannelId(pageUrl: string): Promise<string> {
     res.body.match(/"externalId":"(UC[\w-]{22})"/) ??
     res.body.match(/youtube\.com\/channel\/(UC[\w-]{22})/) ??
     res.body.match(/channel_id=(UC[\w-]{22})/);
-  if (!m) throw new DiscoveryError("Could not find that YouTube channel. Paste a channel link that contains /channel/UC… instead.");
+  if (!m) throw new DiscoveryError("youtube", "Could not find that YouTube channel. Paste a channel link that contains /channel/UC… instead.");
   return m[1];
 }
 
 async function validated(kind: SourceKind, url: string, type: SourceType, label: string): Promise<Discovered> {
   const found = await tryFeed(url);
-  if (!found) throw new DiscoveryError(`Could not read a feed for ${label}.`);
+  if (!found) throw new DiscoveryError("unreadable", `Could not read a feed for ${label}.`);
   return { kind, url, name: found.parsed.title || label, siteUrl: found.parsed.siteUrl, type, preview: describe(found.parsed) };
 }
 
@@ -180,7 +187,7 @@ async function discoverGeneric(url: string): Promise<Discovered> {
   try {
     page = await safeFetch(url);
   } catch (err) {
-    if (err instanceof FetchError) throw new DiscoveryError(`Could not open that address: ${err.message}.`);
+    if (err instanceof FetchError) throw new DiscoveryError("unreachable", `Could not open that address: ${err.message}.`, err.code, err.status);
     throw err;
   }
 
@@ -207,5 +214,5 @@ async function discoverGeneric(url: string): Promise<Discovered> {
       };
     }
   }
-  throw new DiscoveryError("No feed found on that page. Try the link to its RSS or Atom feed.");
+  throw new DiscoveryError("no_feed", "No feed found on that page. Try the link to its RSS or Atom feed.");
 }
