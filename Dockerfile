@@ -31,9 +31,8 @@ WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
-    HOSTNAME=0.0.0.0 \
-    AHUN_DB_PATH=/data/ahun.db
-RUN useradd --system --uid 1001 --home-dir /app ahun && mkdir /data && chown ahun /data
+    HOSTNAME=0.0.0.0
+RUN useradd --system --uid 1001 --home-dir /app ahun
 COPY --from=build --chown=ahun /app/.next/standalone ./
 COPY --from=build --chown=ahun /app/.next/static ./.next/static
 COPY --from=build --chown=ahun /app/public ./public
