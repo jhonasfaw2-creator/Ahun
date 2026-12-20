@@ -1,13 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { topics } from "@/db/schema";
-import { SESSION_COOKIE, SESSION_MAX_AGE_MS, checkPassword, loginAllowed, loginFailed, loginSucceeded, signSession } from "@/lib/auth";
-import { cfg } from "@/lib/env";
-import { safeNext } from "@/lib/format";
+import { getAuth } from "@/lib/auth";
 import { SETTING, setSetting } from "@/lib/settings";
 import { generateOutline, type Outline, type OutlineInput } from "@/creator/outline";
 import { sendDigest } from "@/digest/send";
@@ -173,28 +171,9 @@ export async function sendTestDigestAction(): Promise<Notice> {
   return { ok: false, message: result.reason ?? "The email could not be sent." };
 }
 
-// --- Sign in ------------------------------------------------------------------------
-
-export async function loginAction(_prev: Notice | undefined, formData: FormData): Promise<Notice> {
-  const h = await headers();
-  const key = (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "local").trim();
-  if (!loginAllowed(key)) return { ok: false, message: "Too many attempts. Wait ten minutes, then try again." };
-  if (!checkPassword(String(formData.get("password") ?? ""))) {
-    loginFailed(key);
-    return { ok: false, message: "That password is not right." };
-  }
-  loginSucceeded(key);
-  (await cookies()).set(SESSION_COOKIE, signSession(), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: cfg().publicUrl.startsWith("https://"),
-    path: "/",
-    maxAge: Math.floor(SESSION_MAX_AGE_MS / 1000),
-  });
-  redirect(safeNext(String(formData.get("next") ?? "/")));
-}
+// --- Sign out ---------------------------------------------------------------------
 
 export async function logoutAction(): Promise<void> {
-  (await cookies()).delete(SESSION_COOKIE);
+  await getAuth().api.signOut({ headers: await headers() });
   redirect("/login");
 }

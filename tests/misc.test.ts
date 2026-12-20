@@ -4,7 +4,6 @@ import type { Db } from "@/db/client";
 import { syncPacks } from "@/packs/sync";
 import { resetDb, testDb } from "./db";
 import { sources, topics } from "@/db/schema";
-import { SESSION_MAX_AGE_MS, checkPassword, loginAllowed, loginFailed, loginSucceeded, signSession, verifySession } from "@/lib/auth";
 import { buildDigest } from "@/digest/build";
 import { ingestAll } from "@/ingest/run";
 import type { RawItem } from "@/ingest/parse";
@@ -22,49 +21,6 @@ beforeAll(async () => {
   db = await testDb();
 });
 beforeEach(async () => resetDb(db));
-
-describe("auth", () => {
-  beforeEach(async () => {
-    process.env.AHUN_PASSWORD = "correct horse";
-    process.env.AHUN_SECRET = "s3cret";
-  });
-  afterEach(async () => {
-    delete process.env.AHUN_PASSWORD;
-    delete process.env.AHUN_SECRET;
-  });
-
-  it("accepts only the right password", async () => {
-    expect(checkPassword("correct horse")).toBe(true);
-    expect(checkPassword("correct horsf")).toBe(false);
-    expect(checkPassword("")).toBe(false);
-  });
-
-  it("signs and verifies session cookies, rejecting tampering and expiry", async () => {
-    const now = 1_000_000;
-    const token = signSession(now);
-    expect(verifySession(token, now + 1000)).toBe(true);
-    expect(verifySession(token, now + SESSION_MAX_AGE_MS + 1)).toBe(false);
-    const [exp, mac] = token.split(".");
-    expect(verifySession(`${Number(exp) + 999999}.${mac}`, now)).toBe(false);
-    expect(verifySession(`${exp}.${mac.slice(0, -2)}xx`, now)).toBe(false);
-    expect(verifySession("garbage", now)).toBe(false);
-    expect(verifySession(undefined, now)).toBe(false);
-    process.env.AHUN_SECRET = "different";
-    expect(verifySession(token, now)).toBe(false);
-  });
-
-  it("limits repeated login failures", async () => {
-    const key = "1.2.3.4";
-    for (let i = 0; i < 8; i++) {
-      expect(loginAllowed(key, 1000)).toBe(true);
-      loginFailed(key, 1000);
-    }
-    expect(loginAllowed(key, 2000)).toBe(false);
-    expect(loginAllowed(key, 1000 + 11 * 60 * 1000)).toBe(true);
-    loginSucceeded(key);
-    expect(loginAllowed(key, 2000)).toBe(true);
-  });
-});
 
 describe("OPML", () => {
   it("exports sources grouped by topic and re-imports them", async () => {
