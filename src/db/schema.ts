@@ -1,4 +1,4 @@
-import { bigint, boolean, doublePrecision, index, integer, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 const bool = (name: string) => boolean(name);
 /** UTC milliseconds. bigint because Date.now() does not fit in a 32-bit integer. */
@@ -85,12 +85,25 @@ export const topics = pgTable("topics", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
-  enabled: bool("enabled").notNull().default(false),
-  /** Ranking multiplier: 0.5 = less, 1 = normal, 1.6 = more. */
-  boost: doublePrecision("boost").notNull().default(1),
   position: integer("position").notNull().default(0),
   builtin: bool("builtin").notNull().default(true),
 });
+
+/** A user follows a topic, with a ranking multiplier: 0.5 = less, 1 = normal, 1.6 = more. */
+export const userTopics = pgTable(
+  "user_topics",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    topicId: text("topic_id")
+      .notNull()
+      .references(() => topics.id, { onDelete: "cascade" }),
+    enabled: bool("enabled").notNull().default(false),
+    boost: doublePrecision("boost").notNull().default(1),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.topicId] }), index("user_topics_topic_idx").on(t.topicId)],
+);
 
 /** Where stories come from: a feed URL plus metadata and fetch health. */
 export const sources = pgTable(
@@ -123,6 +136,8 @@ export const sources = pgTable(
     failureCount: integer("failure_count").notNull().default(0),
     /** Set after repeated failures. The user can resume from the Sources page. */
     pausedAt: ms("paused_at"),
+    /** User who added this custom source. Built-in sources have no owner. */
+    addedBy: text("added_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: ms("created_at").notNull(),
   },
   (t) => [
@@ -130,6 +145,35 @@ export const sources = pgTable(
     uniqueIndex("sources_pack_key_uq").on(t.packKey),
     index("sources_topic_idx").on(t.topicId),
   ],
+);
+
+/** Per-user source overrides. No row means the user uses the source at its default weight. */
+export const userSources = pgTable(
+  "user_sources",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sourceId: integer("source_id")
+      .notNull()
+      .references(() => sources.id, { onDelete: "cascade" }),
+    enabled: bool("enabled").notNull().default(true),
+    weight: doublePrecision("weight").notNull().default(1),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.sourceId] }), index("user_sources_source_idx").on(t.sourceId)],
+);
+
+/** Per-user settings: feed size, visit times, digest choices. */
+export const userSettings = pgTable(
+  "user_settings",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    value: text("value").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );
 
 /** One story = a cluster of items from different outlets about the same event. */
@@ -190,31 +234,41 @@ export const items = pgTable(
   ],
 );
 
-/** Personal state for a story: saved, read, posted, notes, creator outline. Single user. */
-export const storyState = pgTable("story_state", {
-  storyId: integer("story_id")
-    .primaryKey()
-    .references(() => stories.id, { onDelete: "cascade" }),
-  savedAt: ms("saved_at"),
-  readAt: ms("read_at"),
-  dismissedAt: ms("dismissed_at"),
-  postedAt: ms("posted_at"),
-  notes: text("notes").notNull().default(""),
-  /** JSON of the last generated outline. */
-  outline: text("outline"),
-  updatedAt: ms("updated_at").notNull(),
-});
+/** Personal state for a story: saved, read, posted, notes, creator outline. One row per user and story. */
+export const storyState = pgTable(
+  "story_state",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    storyId: integer("story_id")
+      .notNull()
+      .references(() => stories.id, { onDelete: "cascade" }),
+    savedAt: ms("saved_at"),
+    readAt: ms("read_at"),
+    dismissedAt: ms("dismissed_at"),
+    postedAt: ms("posted_at"),
+    notes: text("notes").notNull().default(""),
+    /** JSON of the last generated outline. */
+    outline: text("outline"),
+    updatedAt: ms("updated_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.storyId] }), index("story_state_story_idx").on(t.storyId)],
+);
 
-/** Keyword rules: mute hides matching stories, boost ranks them higher. */
+/** Keyword rules: mute hides matching stories, boost ranks them higher. One set per user. */
 export const keywordRules = pgTable(
   "keyword_rules",
   {
     id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     action: text("action", { enum: ["mute", "boost"] }).notNull(),
     value: text("value").notNull(),
     createdAt: ms("created_at").notNull(),
   },
-  (t) => [uniqueIndex("keyword_rules_uq").on(t.action, t.value)],
+  (t) => [uniqueIndex("keyword_rules_uq").on(t.userId, t.action, t.value), index("keyword_rules_user_idx").on(t.userId)],
 );
 
 export const settings = pgTable("settings", {
@@ -240,8 +294,11 @@ export const locks = pgTable("locks", {
   owner: text("owner").notNull(),
 });
 
+export type User = typeof users.$inferSelect;
 export type Topic = typeof topics.$inferSelect;
+export type UserTopic = typeof userTopics.$inferSelect;
 export type Source = typeof sources.$inferSelect;
+export type UserSource = typeof userSources.$inferSelect;
 export type Story = typeof stories.$inferSelect;
 export type Item = typeof items.$inferSelect;
 export type StoryState = typeof storyState.$inferSelect;

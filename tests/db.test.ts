@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import { migrateDb, openDb, type Db } from "@/db/client";
-import { stories, topics } from "@/db/schema";
-import { resetDb, testDb } from "./db";
+import { stories, topics, userTopics } from "@/db/schema";
+import { followTopic, makeUser, resetDb, testDb } from "./db";
 
 let db: Db;
 beforeAll(async () => {
@@ -30,8 +30,10 @@ describe("database", () => {
 
   it("booleans are booleans", async () => {
     await resetDb(db, { seed: false });
-    await db.insert(topics).values({ id: "b", name: "B", enabled: true });
-    const [back] = await db.select().from(topics).where(eq(topics.id, "b"));
+    const user = await makeUser(db);
+    await db.insert(topics).values({ id: "b", name: "B" });
+    await followTopic(db, user, "b");
+    const [back] = await db.select().from(userTopics).where(eq(userTopics.topicId, "b"));
     expect(back.enabled).toBe(true);
   });
 

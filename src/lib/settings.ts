@@ -1,6 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { locks, settings } from "@/db/schema";
+import { locks, settings, userSettings } from "@/db/schema";
+
+// --- Global settings (shared by the whole server) ---------------------------------
 
 export async function getSetting(db: Db, key: string): Promise<string | undefined> {
   const [row] = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
@@ -17,16 +19,44 @@ export async function getNumberSetting(db: Db, key: string, fallback: number): P
   return raw !== undefined && Number.isFinite(n) ? n : fallback;
 }
 
+// --- Per-user settings ------------------------------------------------------------
+
+export async function getUserSetting(db: Db, userId: string, key: string): Promise<string | undefined> {
+  const [row] = await db
+    .select()
+    .from(userSettings)
+    .where(and(eq(userSettings.userId, userId), eq(userSettings.key, key)))
+    .limit(1);
+  return row?.value;
+}
+
+export async function setUserSetting(db: Db, userId: string, key: string, value: string): Promise<void> {
+  await db
+    .insert(userSettings)
+    .values({ userId, key, value })
+    .onConflictDoUpdate({ target: [userSettings.userId, userSettings.key], set: { value } });
+}
+
+export async function getUserNumberSetting(db: Db, userId: string, key: string, fallback: number): Promise<number> {
+  const raw = await getUserSetting(db, userId, key);
+  const n = Number(raw);
+  return raw !== undefined && Number.isFinite(n) ? n : fallback;
+}
+
+/** System-wide settings. */
 export const SETTING = {
-  onboarded: "onboarded",
-  feedSize: "feedSize",
-  lastVisitAt: "lastVisitAt",
-  prevVisitAt: "prevVisitAt",
   lastIngestAt: "lastIngestAt",
   /** When a refresh was last queued for the worker. */
   ingestQueuedAt: "ingestQueuedAt",
-  lastDigestDate: "lastDigestDate",
   lastPruneDate: "lastPruneDate",
+} as const;
+
+/** Settings that belong to one user. */
+export const USER_SETTING = {
+  feedSize: "feedSize",
+  lastVisitAt: "lastVisitAt",
+  prevVisitAt: "prevVisitAt",
+  lastDigestDate: "lastDigestDate",
   digestEnabled: "digestEnabled",
   digestTime: "digestTime",
   digestTo: "digestTo",

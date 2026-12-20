@@ -1,7 +1,7 @@
-import { and, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { and, eq, exists, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { getDb, MEMORY_URL, type Db } from "@/db/client";
 import { cfg } from "@/lib/env";
-import { ingestRuns, items, sources, topics, type Source } from "@/db/schema";
+import { ingestRuns, items, sources, userTopics, type Source } from "@/db/schema";
 import { fetchSource, type FetchedSource } from "@/ingest/fetchers";
 import { toItemRow, type NewItemRow } from "@/ingest/normalize";
 import { describeError } from "@/ingest/safe-fetch";
@@ -48,13 +48,24 @@ const EMPTY: IngestResult = {
   errors: [],
 };
 
+/** Fetch sources that are active and whose topic at least one user follows. */
 async function selectSources(db: Db, sourceIds?: number[]): Promise<Source[]> {
   if (sourceIds?.length) return db.select().from(sources).where(inArray(sources.id, sourceIds)).orderBy(sources.id);
   const rows = await db
     .select({ s: sources })
     .from(sources)
-    .innerJoin(topics, eq(sources.topicId, topics.id))
-    .where(and(eq(sources.enabled, true), eq(topics.enabled, true), isNull(sources.pausedAt)))
+    .where(
+      and(
+        eq(sources.enabled, true),
+        isNull(sources.pausedAt),
+        exists(
+          db
+            .select({ x: sql`1` })
+            .from(userTopics)
+            .where(and(eq(userTopics.topicId, sources.topicId), eq(userTopics.enabled, true))),
+        ),
+      ),
+    )
     .orderBy(sources.id);
   return rows.map((r) => r.s);
 }
