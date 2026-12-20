@@ -1,31 +1,62 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { locks, settings } from "@/db/schema";
+import { locks, settings, userSettings } from "@/db/schema";
 
-export function getSetting(db: Db, key: string): string | undefined {
-  return db.select().from(settings).where(eq(settings.key, key)).get()?.value;
+// --- Global settings (shared by the whole server) ---------------------------------
+
+export async function getSetting(db: Db, key: string): Promise<string | undefined> {
+  const [row] = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
+  return row?.value;
 }
 
-export function setSetting(db: Db, key: string, value: string): void {
-  db.insert(settings)
-    .values({ key, value })
-    .onConflictDoUpdate({ target: settings.key, set: { value } })
-    .run();
+export async function setSetting(db: Db, key: string, value: string): Promise<void> {
+  await db.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value } });
 }
 
-export function getNumberSetting(db: Db, key: string, fallback: number): number {
-  const n = Number(getSetting(db, key));
-  return Number.isFinite(n) && getSetting(db, key) !== undefined ? n : fallback;
+export async function getNumberSetting(db: Db, key: string, fallback: number): Promise<number> {
+  const raw = await getSetting(db, key);
+  const n = Number(raw);
+  return raw !== undefined && Number.isFinite(n) ? n : fallback;
 }
 
+// --- Per-user settings ------------------------------------------------------------
+
+export async function getUserSetting(db: Db, userId: string, key: string): Promise<string | undefined> {
+  const [row] = await db
+    .select()
+    .from(userSettings)
+    .where(and(eq(userSettings.userId, userId), eq(userSettings.key, key)))
+    .limit(1);
+  return row?.value;
+}
+
+export async function setUserSetting(db: Db, userId: string, key: string, value: string): Promise<void> {
+  await db
+    .insert(userSettings)
+    .values({ userId, key, value })
+    .onConflictDoUpdate({ target: [userSettings.userId, userSettings.key], set: { value } });
+}
+
+export async function getUserNumberSetting(db: Db, userId: string, key: string, fallback: number): Promise<number> {
+  const raw = await getUserSetting(db, userId, key);
+  const n = Number(raw);
+  return raw !== undefined && Number.isFinite(n) ? n : fallback;
+}
+
+/** System-wide settings. */
 export const SETTING = {
-  onboarded: "onboarded",
+  lastIngestAt: "lastIngestAt",
+  /** When a refresh was last queued for the worker. */
+  ingestQueuedAt: "ingestQueuedAt",
+  lastPruneDate: "lastPruneDate",
+} as const;
+
+/** Settings that belong to one user. */
+export const USER_SETTING = {
   feedSize: "feedSize",
   lastVisitAt: "lastVisitAt",
   prevVisitAt: "prevVisitAt",
-  lastIngestAt: "lastIngestAt",
   lastDigestDate: "lastDigestDate",
-  lastPruneDate: "lastPruneDate",
   digestEnabled: "digestEnabled",
   digestTime: "digestTime",
   digestTo: "digestTo",
@@ -40,27 +71,22 @@ export const SESSION_GAP_MS = 30 * 60 * 1000;
 // Cross-process locks (web server + separate worker)
 // ---------------------------------------------------------------------------
 
-export function acquireLock(db: Db, name: string, ttlMs: number, owner: string, now = Date.now()): boolean {
-  return db.transaction(
-    (tx) => {
-      const row = tx.select().from(locks).where(eq(locks.name, name)).get();
-      if (row && row.until > now && row.owner !== owner) return false;
-      tx.insert(locks)
-        .values({ name, until: now + ttlMs, owner })
-        .onConflictDoUpdate({ target: locks.name, set: { until: now + ttlMs, owner } })
-        .run();
-      return true;
-    },
-    { behavior: "immediate" },
-  );
+export async function acquireLock(db: Db, name: string, ttlMs: number, owner: string, now = Date.now()): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    // Make sure a row exists, then lock it so two processes cannot both take the lock.
+    await tx.insert(locks).values({ name, until: 0, owner: "" }).onConflictDoNothing();
+    const [row] = await tx.select().from(locks).where(eq(locks.name, name)).for("update");
+    if (row && row.until > now && row.owner !== owner) return false;
+    await tx.update(locks).set({ until: now + ttlMs, owner }).where(eq(locks.name, name));
+    return true;
+  });
 }
 
-export function releaseLock(db: Db, name: string, owner: string): void {
-  const row = db.select().from(locks).where(eq(locks.name, name)).get();
-  if (row && row.owner === owner) db.delete(locks).where(eq(locks.name, name)).run();
+export async function releaseLock(db: Db, name: string, owner: string): Promise<void> {
+  await db.delete(locks).where(and(eq(locks.name, name), eq(locks.owner, owner)));
 }
 
-export function isLocked(db: Db, name: string, now = Date.now()): boolean {
-  const row = db.select().from(locks).where(eq(locks.name, name)).get();
+export async function isLocked(db: Db, name: string, now = Date.now()): Promise<boolean> {
+  const [row] = await db.select().from(locks).where(eq(locks.name, name)).limit(1);
   return !!row && row.until > now;
 }

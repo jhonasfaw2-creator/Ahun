@@ -4,13 +4,13 @@ This document explains how Ahun is built, why it is built that way, and how the 
 
 ## 1. What Ahun is, in one paragraph
 
-Ahun is a single-user, self-hosted news reader. It pulls stories from feeds you choose, merges duplicate coverage into one story, ranks the stories, and shows a short finite list each day. A creator mode helps you turn a story into a spoken outline. Everything runs in one Node process on one SQLite file.
+Ahun is a single-user, self-hosted news reader. It pulls stories from feeds you choose, merges duplicate coverage into one story, ranks the stories, and shows a short finite list each day. A creator mode helps you turn a story into a spoken outline. The web app and a background worker share one Postgres 17 database with pgvector.
 
 ## 2. System overview
 
 ```
-                       ┌──────────────── Scheduler (every 30 min) ────────────────┐
-                       │  refresh feeds · email digest once a day · prune old data │
+                       ┌──────────── Worker (pg-boss job every minute) ───────────┐
+                       │  refresh feeds when due · digest once a day · prune data  │
                        └───────────────────────────────┬──────────────────────────┘
                                                        │
  sources ──► fetchers ──► normalizer ──► items ──► clusterer ──► stories
@@ -27,10 +27,10 @@ Ahun is a single-user, self-hosted news reader. It pulls stories from feeds you 
                                            ▲
                                            │ server actions (save, read, add source, ...)
                                            │
-                                  SQLite (WAL) ◄── personal state: read, saved, notes, outline, posted
+                                  Postgres 17 + pgvector ◄── personal state: read, saved, notes, outline, posted
 ```
 
-One process serves the pages and runs the scheduler (`AHUN_EMBED_WORKER`, on by default in production). You can also run the scheduler as its own process with `npm run worker`. A lock row in the database stops two processes from refreshing at the same time.
+One process serves the pages. A pg-boss worker runs the jobs: it ticks every minute and does whatever is due (refresh feeds, send the digest, prune old data). By default the worker runs inside the web process (`AHUN_EMBED_WORKER`, on by default). You can also run it as its own process with `npm run worker`; Docker Compose does that. Both queues use the exclusive policy, so the web server and a separate worker never do the same job twice. Postgres holds the data and the job queue; there is no Redis.
 
 ## 3. Stack
 
@@ -38,19 +38,20 @@ One process serves the pages and runs the scheduler (`AHUN_EMBED_WORKER`, on by 
 | --- | --- | --- |
 | Framework | Next.js 16 (App Router), React 19 | Server Components read the database directly, so there is no separate API to build or secure. Server actions handle every mutation. |
 | Language | TypeScript, strict | The query layer and the schema are shared by pages, scripts and tests. |
-| Database | SQLite (WAL mode) through `better-sqlite3` | Nothing to install, one file to back up, fast for one reader. |
-| ORM and migrations | Drizzle ORM and drizzle-kit | Type-safe queries and plain SQL migrations. Moving to Postgres later is a contained change. |
+| Database | Postgres 17 with pgvector | One database for the app and the job queue. Vector columns are ready for grouping and AI features in later phases. |
+| Queue | pg-boss | Jobs live in Postgres, so there is no extra service to run or back up. At most one ingest runs at a time, across every process. |
+| ORM and migrations | Drizzle ORM and drizzle-kit | Type-safe queries and plain SQL migrations. The app connects with `pg` (node-postgres); tests use PGlite, an in-process Postgres with pgvector, so they need no Docker. |
 | Styling | Tailwind CSS 4 with CSS variables | Design tokens live in one file, `src/app/globals.css`, and switch for dark mode. |
 | Fonts | Schibsted Grotesk (variable) and Noto Sans Ethiopic | A news typeface with a strong weight range, and correct rendering of አሁን. Both are self-hosted. |
 | Parsing | `fast-xml-parser` | RSS, Atom, RDF and JSON Feed. |
 | HTTP | `undici` | Needed for the guarded DNS lookup in the safe fetcher. |
 | Email | `nodemailer` | Any SMTP server. |
 | Validation | `zod` | Validates the AI reply before it reaches the interface. |
-| Tests | Vitest | 133 tests. Feeds are served from local fixture servers. |
+| Tests | Vitest | 157 tests run on PGlite. 3 pg-boss worker tests run on a real Postgres when `AHUN_TEST_PG_URL` is set. Feeds are served from local fixture servers. |
 
 ## 4. Phases
 
-The project was built in six phases. Each one ended with passing tests before the next began.
+Version 1 was built in six phases. Each one ended with passing tests before the next began.
 
 | Phase | Scope | Result |
 | --- | --- | --- |
@@ -61,9 +62,11 @@ The project was built in six phases. Each one ended with passing tests before th
 | 4. Creator mode | Notes, outline generator, optional AI, posted tracker | Outlines with or without AI, streak |
 | 5. Digest and delivery | Scheduler, morning email, OPML, Docker, docs | One-container deployment |
 
+Version 2 then started phase 1: the schema and app moved to Postgres 17 + pgvector, jobs moved to pg-boss, and existing v1 SQLite data imports with `npm run import-v1`. See `docs/ROADMAP.md` for the current phases.
+
 ## 5. Data model
 
-All times are UTC milliseconds. They are formatted in `AHUN_TZ` only when shown.
+All times are UTC milliseconds. They are stored as Postgres `bigint` columns and formatted in `AHUN_TZ` only when shown.
 
 | Table | Holds |
 | --- | --- |
@@ -75,7 +78,7 @@ All times are UTC milliseconds. They are formatted in `AHUN_TZ` only when shown.
 | `keyword_rules` | Words to hide or boost. |
 | `settings` | Key and value pairs: feed size, last visit, digest settings. |
 | `ingest_runs` | A short history of refreshes, shown in Settings. |
-| `locks` | Cross-process locks, so the web process and a separate worker never refresh together. |
+| `locks` | Cross-process ingest lock, so two ingest runs never overlap. |
 
 Built-in topics and sources come from `src/packs/catalog.ts`. `syncPacks` makes the database match the catalog on every start. It never overwrites a choice you made (topic on or off, source on or off, weights).
 
@@ -217,21 +220,29 @@ The outline lives in `src/creator/outline.ts`.
 
 | Decision | Why | Revisit when |
 | --- | --- | --- |
-| SQLite, not Postgres | Zero setup, one file, plenty for one reader. Prisma's engines could not be downloaded in the build environment, which settled the ORM question too. | You want several users or hosted multi-tenant use. Swap the Drizzle dialect and the client. |
+| Postgres 17 + pgvector, not SQLite | Many readers, vector search for grouping and Ask Ahun, and one database for the job queue. | Never, likely. |
 | Drizzle, not Prisma | Plain SQL migrations, no native engine, and the schema is just TypeScript. | Never, likely. |
-| No queue or message broker | A refresh every 30 minutes for one user does not need one. A lock row prevents overlap. | Refreshes take longer than the interval. |
-| Scheduler inside the web process | One container to run. | You scale the web tier horizontally. Then use `npm run worker` once. |
+| pg-boss, not Redis | Jobs live in the same Postgres database: one less service to run and back up. | Job volume outgrows Postgres, or a queue feature pg-boss lacks is needed. |
+| Worker inside the web process by default | One process to run for small installs. Docker Compose runs it as its own service instead. | You scale the web tier horizontally. Then run `npm run worker` once. |
 | Title-based clustering | Explainable, fast, free, offline. | Real-world misses show up. |
 | Server Components and server actions, no REST API | Less code and less surface to secure. | You build a mobile app that needs an API. |
 | Cookie password, no user accounts | The product is personal. | Multi-user. |
 | Hand-written service worker | Small and fully understood. | You need background sync or push. |
-| `ignore-scripts=true` in `.npmrc` | npm would compile better-sqlite3 on every install even though it ships binaries, which needs a C++ toolchain and a download from nodejs.org. | A dependency that truly needs an install script is added. |
+| `ignore-scripts=true` in `.npmrc` | npm would compile better-sqlite3 on every install even though it ships binaries, which needs a C++ toolchain and a download from nodejs.org. It is now used only to import v1 data. | A dependency that truly needs an install script is added. |
 | `output: standalone` only in Docker | `npm start` works unchanged for everyone else. | Never. |
 | AI is optional and bring-your-own-key | Keeps Ahun free to run and private. | Never. |
 
 ## 11. Testing
 
-`npm test` runs 133 tests in under ten seconds. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, the query layer, authentication, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, and the spread line layout.
+`npm test` runs 157 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, the query layer, authentication, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout and the v1 importer.
+
+The pg-boss worker tests need a real Postgres server. `npm test` skips them. Run them with:
+
+```bash
+AHUN_TEST_PG_URL=postgres://ahun:ahun@localhost:5433/ahun npx vitest run tests/worker.pg.test.ts
+```
+
+They check that an ingest job runs once per key, that a tick runs once across two workers, and that stop lets a running job finish.
 
 Live feeds cannot be tested in a sandbox. `npm run verify-sources` does that on your machine.
 
@@ -251,7 +262,7 @@ Live feeds cannot be tested in a sandbox. `npm run verify-sources` does that on 
 
 ## 13. Ideas for a second version
 
-- Postgres support and multiple readers.
+- Multiple readers: accounts, per-user data and onboarding (phase 1B of v2).
 - Embedding-based clustering behind `isSameStory`.
 - Facebook and X: neither offers a feed an individual can read without an account or paid API, so they are left out on purpose. Bluesky and Mastodon are the realistic social sources.
 - Push notifications for stories that cross a coverage threshold.

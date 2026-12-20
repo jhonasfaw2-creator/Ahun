@@ -1,11 +1,12 @@
-import { cfg } from "@/lib/env";
-import { getDb, closeDb } from "@/db/client";
-import { topics } from "@/db/schema";
-import { sources } from "@/db/schema";
 import { count } from "drizzle-orm";
+import { closeDb } from "@/db/client";
+import { readyDb } from "@/db/ready";
+import { sources, topics } from "@/db/schema";
 
-const db = getDb();
-const t = db.select({ n: count() }).from(topics).get()?.n ?? 0;
-const s = db.select({ n: count() }).from(sources).get()?.n ?? 0;
-console.log(`Database ready at ${cfg().dbPath}: ${t} topics, ${s} sources.`);
-closeDb();
+// Usage: npm run db:migrate
+// Applies migrations and loads the built-in topic packs.
+const db = await readyDb();
+const [t] = await db.select({ n: count() }).from(topics);
+const [s] = await db.select({ n: count() }).from(sources);
+console.log(`Database ready: ${t.n} topics, ${s.n} sources.`);
+await closeDb();

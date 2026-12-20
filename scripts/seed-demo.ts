@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
-import { closeDb, getDb } from "@/db/client";
+import { closeDb } from "@/db/client";
+import { readyDb } from "@/db/ready";
 import { topics } from "@/db/schema";
 import { ingestAll } from "@/ingest/run";
 import type { RawItem } from "@/ingest/parse";
@@ -8,7 +9,7 @@ import { cfg } from "@/lib/env";
 /**
  * Fills the database with made-up stories so you can look around Ahun without a network.
  * Every place and company below is invented. Use a separate database:
- *   AHUN_DB_PATH=./data/demo.db npm run seed-demo
+ *   npm run seed-demo   (into the database in AHUN_DATABASE_URL)
  * Optional: --images http://127.0.0.1:8099 gives the stories pictures from that address (files 1.svg, 2.svg, ...).
  */
 const imagesArg = process.argv.indexOf("--images");
@@ -131,9 +132,9 @@ const DEMOS: Demo[] = [
   },
 ];
 
-const db = getDb();
+const db = await readyDb();
 const wanted = new Set(DEMOS.flatMap((d) => d.covers.map((c) => c.source.split(":")[0])));
-for (const id of wanted) db.update(topics).set({ enabled: true }).where(eq(topics.id, id)).run();
+for (const id of wanted) await db.update(topics).set({ enabled: true }).where(eq(topics.id, id));
 
 let n = 0;
 const bySource = new Map<string, RawItem[]>();
@@ -162,6 +163,6 @@ const result = await ingestAll({
   hostDelayMs: 0,
   fetcher: async (source) => ({ notModified: false, items: bySource.get(source.packKey ?? "") ?? [] }),
 });
-console.log(`Sample data added to ${cfg().dbPath}: ${result.newItems} items in ${result.storiesCreated} stories (${result.storiesMerged} merges).`);
+console.log(`Sample data added: ${result.newItems} items in ${result.storiesCreated} stories (${result.storiesMerged} merges).`);
 console.log("These stories are made up. Run `npm run dev` or `npm start` to look around.");
-closeDb();
+await closeDb();

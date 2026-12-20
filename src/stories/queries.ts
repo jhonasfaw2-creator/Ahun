@@ -1,7 +1,19 @@
 import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { items, keywordRules, sources, stories, storyState, topics, type KeywordRule, type Story, type StoryState } from "@/db/schema";
-import { DEFAULT_FEED_SIZE, SESSION_GAP_MS, SETTING, getNumberSetting } from "@/lib/settings";
+import {
+  items,
+  keywordRules,
+  sources,
+  stories,
+  storyState,
+  topics,
+  userSources,
+  userTopics,
+  type KeywordRule,
+  type Story,
+  type StoryState,
+} from "@/db/schema";
+import { DEFAULT_FEED_SIZE, SESSION_GAP_MS, USER_SETTING, getUserNumberSetting } from "@/lib/settings";
 import { baseScore } from "@/stories/rank";
 
 export const TODAY_WINDOW_MS = 36 * 60 * 60 * 1000;
@@ -73,6 +85,8 @@ interface LoadedItem {
   sourceCountry: string | null;
   weight: number;
   enabled: boolean;
+  /** Per-user override: null when the user has no row for this source (the default). */
+  userEnabled: boolean | null;
 }
 
 const chunk = <T,>(list: T[], size = 400): T[][] => {
@@ -81,10 +95,10 @@ const chunk = <T,>(list: T[], size = 400): T[][] => {
   return out;
 };
 
-function loadItems(db: Db, storyIds: number[]): Map<number, LoadedItem[]> {
+async function loadItems(db: Db, userId: string, storyIds: number[]): Promise<Map<number, LoadedItem[]>> {
   const byStory = new Map<number, LoadedItem[]>();
   for (const ids of chunk(storyIds)) {
-    const rows = db
+    const rows = await db
       .select({
         storyId: items.storyId,
         title: items.title,
@@ -97,12 +111,13 @@ function loadItems(db: Db, storyIds: number[]): Map<number, LoadedItem[]> {
         sourceCountry: sources.country,
         weight: sources.weight,
         enabled: sources.enabled,
+        userEnabled: userSources.enabled,
       })
       .from(items)
       .innerJoin(sources, eq(items.sourceId, sources.id))
+      .leftJoin(userSources, and(eq(userSources.sourceId, sources.id), eq(userSources.userId, userId)))
       .where(inArray(items.storyId, ids))
-      .orderBy(items.publishedAt)
-      .all();
+      .orderBy(items.publishedAt, items.id);
     for (const r of rows) {
       if (r.storyId === null) continue;
       (byStory.get(r.storyId) ?? byStory.set(r.storyId, []).get(r.storyId)!).push(r as LoadedItem);
@@ -111,13 +126,14 @@ function loadItems(db: Db, storyIds: number[]): Map<number, LoadedItem[]> {
   return byStory;
 }
 
-function rowsFor(db: Db, where: ReturnType<typeof and> | undefined): Row[] {
+/** Story rows joined with this user's state only. */
+async function rowsFor(db: Db, userId: string, where: ReturnType<typeof and> | undefined): Promise<Row[]> {
   return db
     .select({ story: stories, state: storyState })
     .from(stories)
-    .leftJoin(storyState, eq(storyState.storyId, stories.id))
+    .leftJoin(storyState, and(eq(storyState.storyId, stories.id), eq(storyState.userId, userId)))
     .where(where)
-    .all();
+    .orderBy(stories.id);
 }
 
 function ruleMatcher(rules: KeywordRule[], action: "mute" | "boost"): Array<(text: string) => boolean> {
@@ -140,15 +156,21 @@ interface BuildOptions {
   boosters: Array<(text: string) => boolean>;
 }
 
+/** A source is visible to this user when it is enabled and the user has not turned it off. */
+const sourceActive = (i: LoadedItem): boolean => i.enabled && i.userEnabled !== false;
+
 function toCard(row: Row, loaded: LoadedItem[], o: BuildOptions): StoryCard | null {
-  const list = o.enabledSourcesOnly ? loaded.filter((i) => i.enabled) : loaded;
+  const list = o.enabledSourcesOnly ? loaded.filter(sourceActive) : loaded;
   if (!list.length) return null;
 
   const perSource = new Map<number, { chip: SourceChip; weight: number }>();
   for (const i of list) {
     const prev = perSource.get(i.sourceId);
     if (!prev) {
-      perSource.set(i.sourceId, { chip: { id: i.sourceId, name: i.sourceName, type: i.sourceType, country: i.sourceCountry, at: i.publishedAt }, weight: i.weight });
+      perSource.set(i.sourceId, {
+        chip: { id: i.sourceId, name: i.sourceName, type: i.sourceType, country: i.sourceCountry, at: i.publishedAt },
+        weight: i.weight,
+      });
     } else {
       prev.weight = Math.max(prev.weight, i.weight);
       prev.chip.at = Math.min(prev.chip.at, i.publishedAt);
@@ -187,26 +209,28 @@ function toCard(row: Row, loaded: LoadedItem[], o: BuildOptions): StoryCard | nu
   };
 }
 
-/** Stories created after this moment count as "new". It is the start of your previous visit. */
-function sinceLastVisit(db: Db, now: number): number {
-  const last = getNumberSetting(db, SETTING.lastVisitAt, 0);
+/** Stories created after this moment count as "new". It is the start of this user's previous visit. */
+async function sinceLastVisit(db: Db, userId: string, now: number): Promise<number> {
+  const last = await getUserNumberSetting(db, userId, USER_SETTING.lastVisitAt, 0);
   // Coming back after a break: everything since you left is new, even before this visit is recorded.
   if (last > 0 && now - last > SESSION_GAP_MS) return last;
-  return getNumberSetting(db, SETTING.prevVisitAt, 0);
+  return getUserNumberSetting(db, userId, USER_SETTING.prevVisitAt, 0);
 }
 
-function context(db: Db, now: number, enabledSourcesOnly: boolean) {
-  const allTopics = db.select().from(topics).all();
-  const rules = db.select().from(keywordRules).all();
+async function context(db: Db, userId: string, now: number, enabledSourcesOnly: boolean) {
+  const allTopics = await db.select().from(topics).orderBy(topics.position, topics.id);
+  const followed = await db.select().from(userTopics).where(eq(userTopics.userId, userId));
+  const rules = await db.select().from(keywordRules).where(eq(keywordRules.userId, userId)).orderBy(keywordRules.id);
+  const followedMap = new Map(followed.map((t) => [t.topicId, t]));
   const opts: BuildOptions = {
     now,
-    prevVisitAt: sinceLastVisit(db, now),
+    prevVisitAt: await sinceLastVisit(db, userId, now),
     enabledSourcesOnly,
     topicNames: new Map(allTopics.map((t) => [t.id, t.name])),
-    topicBoost: new Map(allTopics.map((t) => [t.id, t.boost])),
+    topicBoost: new Map(followed.map((t) => [t.topicId, t.boost])),
     boosters: ruleMatcher(rules, "boost"),
   };
-  return { allTopics, rules, opts };
+  return { allTopics, followedMap, rules, opts };
 }
 
 // ---------------------------------------------------------------------------
@@ -218,19 +242,23 @@ export interface TodayOptions {
   now?: number;
 }
 
-/** The finite daily feed: the top unread stories across the topics you follow. */
-export function getToday(db: Db, options: TodayOptions = {}): TodayView {
+/** The finite daily feed: the top unread stories across the topics this user follows. */
+export async function getToday(db: Db, userId: string, options: TodayOptions = {}): Promise<TodayView> {
   const now = options.now ?? Date.now();
   const view = options.view ?? "today";
-  const { allTopics, rules, opts } = context(db, now, true);
-  const enabled = allTopics.filter((t) => t.enabled);
+  const { allTopics, followedMap, rules, opts } = await context(db, userId, now, true);
+  const enabled = allTopics.filter((t) => followedMap.get(t.id)?.enabled);
   const enabledIds = enabled.map((t) => t.id);
   const empty: TodayView = { cards: [], unreadTotal: 0, hasMore: false, readCount: 0, newCount: 0, topics: [], enabledTopicCount: enabled.length };
   if (!enabledIds.length) return empty;
 
-  const feedSize = getNumberSetting(db, SETTING.feedSize, DEFAULT_FEED_SIZE);
-  const rows = rowsFor(db, and(inArray(stories.topicId, enabledIds), gte(stories.lastAt, now - (view === "read" ? 3 * TODAY_WINDOW_MS : TODAY_WINDOW_MS))));
-  const loaded = loadItems(db, rows.map((r) => r.story.id));
+  const feedSize = await getUserNumberSetting(db, userId, USER_SETTING.feedSize, DEFAULT_FEED_SIZE);
+  const rows = await rowsFor(
+    db,
+    userId,
+    and(inArray(stories.topicId, enabledIds), gte(stories.lastAt, now - (view === "read" ? 3 * TODAY_WINDOW_MS : TODAY_WINDOW_MS))),
+  );
+  const loaded = await loadItems(db, userId, rows.map((r) => r.story.id));
   const muters = ruleMatcher(rules, "mute");
 
   const all: StoryCard[] = [];
@@ -245,7 +273,11 @@ export function getToday(db: Db, options: TodayOptions = {}): TodayView {
 
   const unreadAll = all.filter((c) => !c.read);
   const readAll = all.filter((c) => c.read);
-  const topicChips: TopicChip[] = enabled.map((t) => ({ id: t.id, name: t.name, unread: unreadAll.filter((c) => c.topicId === t.id).length }));
+  const topicChips: TopicChip[] = enabled.map((t) => ({
+    id: t.id,
+    name: t.name,
+    unread: unreadAll.filter((c) => c.topicId === t.id).length,
+  }));
   const scoped = (list: StoryCard[]) => (options.topic ? list.filter((c) => c.topicId === options.topic) : list);
 
   if (view === "read") {
@@ -302,21 +334,20 @@ export interface StoryDetail {
   postedAt: number | null;
 }
 
-export function getStory(db: Db, id: number, now = Date.now()): StoryDetail | null {
-  const row = rowsFor(db, eq(stories.id, id))[0];
+export async function getStory(db: Db, userId: string, id: number, now = Date.now()): Promise<StoryDetail | null> {
+  const [row] = await rowsFor(db, userId, eq(stories.id, id));
   if (!row) return null;
-  const { opts } = context(db, now, false);
-  const loaded = loadItems(db, [id]);
+  const { opts } = await context(db, userId, now, false);
+  const loaded = await loadItems(db, userId, [id]);
   const card = toCard(row, loaded.get(id) ?? [], opts);
   if (!card) return null;
 
-  const itemRows = db
+  const itemRows = await db
     .select({ item: items, source: sources })
     .from(items)
     .innerJoin(sources, eq(items.sourceId, sources.id))
     .where(eq(items.storyId, id))
-    .orderBy(items.publishedAt)
-    .all();
+    .orderBy(items.publishedAt, items.id);
 
   return {
     card,
@@ -345,20 +376,27 @@ export function getStory(db: Db, id: number, now = Date.now()): StoryDetail | nu
 // Saved, posted, search
 // ---------------------------------------------------------------------------
 
-function cardsFor(db: Db, rows: Row[], now: number): StoryCard[] {
-  const { opts } = context(db, now, false);
-  const loaded = loadItems(db, rows.map((r) => r.story.id));
+async function cardsFor(db: Db, userId: string, rows: Row[], now: number): Promise<StoryCard[]> {
+  const { opts } = await context(db, userId, now, false);
+  const loaded = await loadItems(db, userId, rows.map((r) => r.story.id));
   return rows.map((r) => toCard(r, loaded.get(r.story.id) ?? [], opts)).filter((c): c is StoryCard => c !== null);
 }
 
-export function getSaved(db: Db, now = Date.now()): StoryCard[] {
-  const rows = rowsFor(db, isNotNull(storyState.savedAt)).sort((a, b) => (b.state?.savedAt ?? 0) - (a.state?.savedAt ?? 0));
-  return cardsFor(db, rows, now);
+export async function getSaved(db: Db, userId: string, now = Date.now()): Promise<StoryCard[]> {
+  const rows = (await rowsFor(db, userId, and(eq(storyState.userId, userId), isNotNull(storyState.savedAt)))).sort(
+    (a, b) => (b.state?.savedAt ?? 0) - (a.state?.savedAt ?? 0),
+  );
+  return cardsFor(db, userId, rows, now);
 }
 
-export function getPosted(db: Db, now = Date.now()): Array<StoryCard & { postedAt: number }> {
-  const rows = rowsFor(db, isNotNull(storyState.postedAt)).sort((a, b) => (b.state?.postedAt ?? 0) - (a.state?.postedAt ?? 0));
-  return cardsFor(db, rows, now).map((c) => ({ ...c, postedAt: rows.find((r) => r.story.id === c.id)?.state?.postedAt ?? 0 }));
+export async function getPosted(db: Db, userId: string, now = Date.now()): Promise<Array<StoryCard & { postedAt: number }>> {
+  const rows = (await rowsFor(db, userId, and(eq(storyState.userId, userId), isNotNull(storyState.postedAt)))).sort(
+    (a, b) => (b.state?.postedAt ?? 0) - (a.state?.postedAt ?? 0),
+  );
+  return (await cardsFor(db, userId, rows, now)).map((c) => ({
+    ...c,
+    postedAt: rows.find((r) => r.story.id === c.id)?.state?.postedAt ?? 0,
+  }));
 }
 
 function likePattern(term: string): string {
@@ -375,23 +413,22 @@ export function parseQuery(q: string): string[] {
 }
 
 /** Search every story we still have, newest first. Every word must appear in a headline or summary. */
-export function searchStories(db: Db, q: string, now = Date.now(), limit = 60): StoryCard[] {
+export async function searchStories(db: Db, userId: string, q: string, now = Date.now(), limit = 60): Promise<StoryCard[]> {
   const terms = parseQuery(q);
   if (!terms.length) return [];
-  const conditions = terms.map((t) => sql`lower(${items.title} || ' ' || ${items.summary}) like ${likePattern(t)} escape '\\'`);
-  const hits = db
-    .selectDistinct({ storyId: items.storyId })
-    .from(items)
-    .where(and(isNotNull(items.storyId), ...conditions))
-    .limit(400)
-    .all()
-    .map((r) => r.storyId as number);
+  // ILIKE: Postgres LIKE is case-sensitive, SQLite's was not (for ASCII).
+  const conditions = terms.map((t) => sql`(${items.title} || ' ' || ${items.summary}) ilike ${likePattern(t)} escape '\\'`);
+  const hits = (
+    await db
+      .selectDistinct({ storyId: items.storyId })
+      .from(items)
+      .where(and(isNotNull(items.storyId), ...conditions))
+      .limit(400)
+  ).map((r) => r.storyId as number);
   if (!hits.length) return [];
 
-  const rows = chunk(hits).flatMap((ids) => rowsFor(db, inArray(stories.id, ids)));
-  return cardsFor(db, rows, now)
-    .sort((a, b) => b.lastAt - a.lastAt)
-    .slice(0, limit);
+  const rows = (await Promise.all(chunk(hits).map((ids) => rowsFor(db, userId, inArray(stories.id, ids))))).flat();
+  return (await cardsFor(db, userId, rows, now)).sort((a, b) => b.lastAt - a.lastAt).slice(0, limit);
 }
 
 export function getRecentRuns(db: Db) {

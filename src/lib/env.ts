@@ -3,10 +3,13 @@ import path from "node:path";
 export type AiProvider = "anthropic" | "openai" | "openai-compatible" | "";
 
 export interface Config {
-  dbPath: string;
+  /** Postgres connection string, or memory:// for in-process PGlite (tests). */
+  databaseUrl: string;
   migrationsDir: string;
-  password: string;
-  secret: string;
+  /** Signs session cookies. Production must set AHUN_AUTH_SECRET. */
+  authSecret: string;
+  googleClientId: string;
+  googleClientSecret: string;
   tz: string;
   ingestIntervalMin: number;
   embedWorker: boolean;
@@ -22,6 +25,9 @@ export interface Config {
   allowPrivateFetch: boolean;
   userAgent: string;
 }
+
+/** Fixed development secret. Never use it on a public server. */
+export const DEV_AUTH_SECRET = "ahun-insecure-development-secret-change-me-0123456789";
 
 function flag(v: string | undefined): boolean | undefined {
   if (v === undefined || v === "") return undefined;
@@ -53,13 +59,14 @@ export function cfg(): Config {
   const embed = flag(e.AHUN_EMBED_WORKER);
 
   return {
-    dbPath: e.AHUN_DB_PATH || path.join(process.cwd(), "data", "ahun.db"),
+    databaseUrl: e.AHUN_DATABASE_URL || "postgres://ahun:ahun@localhost:5433/ahun",
     migrationsDir: e.AHUN_MIGRATIONS_DIR || path.join(process.cwd(), "drizzle"),
-    password: e.AHUN_PASSWORD ?? "",
-    secret: e.AHUN_SECRET ?? "",
+    authSecret: e.AHUN_AUTH_SECRET || DEV_AUTH_SECRET,
+    googleClientId: e.AHUN_GOOGLE_CLIENT_ID ?? "",
+    googleClientSecret: e.AHUN_GOOGLE_CLIENT_SECRET ?? "",
     tz: e.AHUN_TZ || "UTC",
     ingestIntervalMin: int(e.AHUN_INGEST_INTERVAL_MIN, 30, 5),
-    embedWorker: embed ?? e.NODE_ENV === "production",
+    embedWorker: embed ?? true,
     digestTime: /^\d{2}:\d{2}$/.test(e.DIGEST_TIME ?? "") ? (e.DIGEST_TIME as string) : "07:30",
     digestTo: e.DIGEST_TO ?? "",
     smtpUrl: e.SMTP_URL ?? "",

@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
-import { addSourceAction, importOpmlAction, loginAction, saveDigestAction, sendTestDigestAction, type Notice } from "@/app/actions";
+import { useActionState, useState, useTransition } from "react";
+import { addSourceAction, importOpmlAction, saveDigestAction, sendTestDigestAction, type Notice } from "@/app/actions";
 import { SubmitButton } from "@/components/submit-button";
 
 function Result({ state }: { state: Notice | undefined }) {
@@ -125,21 +125,3 @@ export function TestDigestButton({ disabled }: { disabled: boolean }) {
   );
 }
 
-export function LoginForm({ next }: { next: string }) {
-  const [state, action] = useActionState(loginAction, undefined);
-  // Signing in again means a possibly different person: forget any stories cached for offline reading.
-  useEffect(() => {
-    navigator.serviceWorker?.controller?.postMessage("clear");
-  }, []);
-  return (
-    <form action={action} className="flex w-full flex-col gap-4">
-      <input type="hidden" name="next" value={next} />
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold">Password</span>
-        <input name="password" type="password" autoComplete="current-password" required autoFocus className="field" />
-      </label>
-      <SubmitButton pending="Signing in…">Sign in</SubmitButton>
-      <Result state={state} />
-    </form>
-  );
-}

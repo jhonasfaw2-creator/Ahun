@@ -53,10 +53,10 @@ function KeywordList({ rules }: { rules: Array<{ id: number; value: string }> })
 export default async function SettingsPage() {
   const db = getDb();
   const c = cfg();
-  const rules = db.select().from(keywordRules).all();
-  const digest = getDigestConfig(db);
+  const rules = (await db.select().from(keywordRules));
+  const digest = await getDigestConfig(db);
   const runs = await getRecentRuns(db);
-  const feedSize = getNumberSetting(db, SETTING.feedSize, DEFAULT_FEED_SIZE);
+  const feedSize = await getNumberSetting(db, SETTING.feedSize, DEFAULT_FEED_SIZE);
   const ai = aiConfigured();
 
   return (
