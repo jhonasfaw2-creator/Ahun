@@ -2,7 +2,7 @@
 
 **አሁን** means "now" in Amharic. Ahun is a news reader you host yourself. You pick topics, it gathers stories from news sites, YouTube channels, Hacker News and Reddit, merges the duplicates, and gives you **one short list a day** that ends with "You're caught up".
 
-It is not a social network. There are no accounts, no followers, no tracking and no feed algorithm except the one you can read in `src/stories/rank.ts`.
+It is not a social network. Each reader has an account with their own topics, sources, saves and settings. There are no followers, no tracking and no feed algorithm except the one you can read in `src/stories/rank.ts`.
 
 It also has a **creator mode** for people who post about the news: write your angle on a story, get a spoken outline with hooks, key points and a caption, and keep a posting streak.
 
@@ -41,7 +41,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Open <http://localhost:3000>, pick some topics, and wait about a minute for the first fetch. The development database is on port 5433, so it does not clash with another local Postgres.
+Open <http://localhost:3000>, create an account with an email and password, pick your country, language and topics, and wait about a minute for the first fetch. The development database is on port 5433, so it does not clash with another local Postgres.
 
 To look around without a network, load made-up sample stories:
 
@@ -57,7 +57,7 @@ npm run dev
 ### With Docker
 
 ```bash
-cp .env.example .env        # set AHUN_PASSWORD, AHUN_TZ and AHUN_PUBLIC_URL at least
+cp .env.example .env        # set AHUN_AUTH_SECRET, AHUN_TZ and AHUN_PUBLIC_URL at least
 docker compose up -d --build
 ```
 
@@ -76,7 +76,7 @@ npm start                   # web server and background worker in one process
 
 To run the worker separately from the web server, set `AHUN_EMBED_WORKER=0` for the web process and start `npm run worker` next to it. Both processes can run at the same time: pg-boss keeps a job exclusive, so a refresh never runs twice.
 
-Put a reverse proxy with HTTPS (Caddy, nginx, Cloudflare Tunnel) in front of Ahun before you expose it to the internet, and set `AHUN_PASSWORD`. The password is the only thing between the internet and your reading list.
+Put a reverse proxy with HTTPS (Caddy, nginx, Cloudflare Tunnel) in front of Ahun before you expose it to the internet, and set a random `AHUN_AUTH_SECRET`. That secret signs the session cookies. Email and password sign-in works with no external service; Google sign-in appears when both Google keys are set.
 
 ## Upgrading from v1
 
@@ -87,7 +87,7 @@ npm run db:migrate
 npm run import-v1 -- ./data/ahun.db
 ```
 
-The script copies your topics, sources, stories, saved stories, notes, keywords, settings and refresh history. It keeps your choices and refuses to run when the target database already has stories. Import into an empty database.
+The script copies shared news (topics, sources, stories, items, refresh history) and one account's personal data (topic choices, saved stories, notes, keywords, settings). Create an account in Ahun first, or pass `--user <id>`. When the database has exactly one account, the script picks it. It refuses to run when the target database already has stories. Import into an empty database.
 
 ## Configuration
 
@@ -96,12 +96,12 @@ Everything is optional. Copy `.env.example` to `.env` and edit it.
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `AHUN_DATABASE_URL` | `postgres://ahun:ahun@localhost:5433/ahun` | Postgres connection string. `memory://` runs an in-process database (PGlite) for tests. |
-| `AHUN_PASSWORD` | empty | Requires a password to use Ahun. Leave empty only on a trusted local machine. |
-| `AHUN_SECRET` | derived from the password | Signs the login cookie. Generate with `openssl rand -hex 32`. |
+| `AHUN_AUTH_SECRET` | insecure development fallback | Signs session cookies. Required on a public server. Generate with `openssl rand -hex 32`. |
+| `AHUN_GOOGLE_CLIENT_ID`, `AHUN_GOOGLE_CLIENT_SECRET` | empty | Google sign-in appears when both are set. Redirect URI: `http://localhost:3000/api/auth/callback/google`. |
 | `AHUN_TZ` | `UTC` | Your time zone, for "today" and the digest. Example: `Africa/Addis_Ababa`. |
 | `AHUN_INGEST_INTERVAL_MIN` | `30` | Minutes between refreshes. Minimum 5. |
 | `AHUN_EMBED_WORKER` | on | Run the background job worker inside the web process. Set to `0` when `npm run worker` runs as its own process. |
-| `DIGEST_TIME`, `DIGEST_TO` | `07:30`, empty | When and where to email the digest. You can also set these on the Settings page. |
+| `DIGEST_TIME` | `07:30` | Default local time for the morning digest. Each reader sets their own address, time and switch in Settings. |
 | `SMTP_URL`, `SMTP_FROM` | empty | Mail server for the digest, for example `smtps://user:app-password@smtp.gmail.com:465`. |
 | `AHUN_PUBLIC_URL` | `http://localhost:3000` | Used for links inside the digest email. |
 | `AHUN_AI_PROVIDER` | empty | `anthropic`, `openai` or `openai-compatible`. Switches on AI outlines. |
@@ -118,7 +118,7 @@ Everything is optional. Copy `.env.example` to `.env` and edit it.
 | `npm run seed-demo` | Loads made-up sample stories. |
 | `npm run db:migrate` | Creates or upgrades the database. This also happens on start. |
 | `npm run db:generate` | Generates a new migration from `src/db/schema.ts` after a schema change. |
-| `npm run import-v1 -- <file>` | Copies a v1 SQLite database into an empty Postgres database. |
+| `npm run import-v1 -- <file> [--user <id>]` | Copies a v1 SQLite database into an empty Postgres database for one account. |
 | `npm test` | Runs the test suite. Tests use an in-process Postgres (PGlite), so they need no Docker. |
 | `AHUN_TEST_PG_URL=... npx vitest run tests/worker.pg.test.ts` | Runs the pg-boss worker tests against a real Postgres server. `npm test` skips them. |
 | `npm run typecheck` | Checks the TypeScript. |
@@ -147,7 +147,7 @@ Export your sources any time from **Sources** as an OPML file.
 - **Stories are cleaned up after 30 days**, except saved stories, posted stories and stories with notes.
 - **`npm audit` reports a few moderate issues** in `@esbuild-kit/*`, a development-only dependency of `drizzle-kit`. They are not part of the running app. They go away when `drizzle-kit` updates.
 - **Ahun links to the original articles.** It shows headlines and short summaries from each feed, never full articles.
-- **It is a single-user app.** One password, one reader.
+- **Accounts are always on.** Every page needs a signed-in reader. Readers only see their own topics, sources, saves, notes and settings; shared news is fetched once for everyone.
 
 ## Project layout
 
@@ -161,6 +161,7 @@ src/sources/    Adding sources, OPML
 src/creator/    Post outlines and the optional AI call
 src/digest/     Morning email
 src/worker/     Background jobs on pg-boss
+src/lib/        Auth, sessions, settings, users, countries, time, text
 src/packs/      Built-in topics and sources
 scripts/        Command-line tools
 tests/          Vitest suite

@@ -9,9 +9,9 @@ Progress bars are updated with `npm run progress` (added in phase 0).
 <!-- progress:start -->
 | Phase | Progress | Done |
 | --- | --- | --- |
-| **Overall** | `██░░░░░░░░░░░░░░░░░░` 11% | 10 / 87 |
+| **Overall** | `███░░░░░░░░░░░░░░░░░` 15% | 13 / 87 |
 | 0 · Ground truth | `████████████████████` 100% | 6 / 6 |
-| 1 · Platform | `████████░░░░░░░░░░░░` 40% | 4 / 10 |
+| 1 · Platform | `██████████████░░░░░░` 70% | 7 / 10 |
 | 2 · Global news engine | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
 | 3 · Reader | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
 | 4 · AI layer | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 9 |
@@ -41,9 +41,9 @@ From one reader on SQLite to many users on Postgres.
 - [x] Postgres 17 + pgvector in Docker Compose for development
 - [x] Drizzle schema moved to Postgres, migration from v1 SQLite data
 - [x] Background worker on pg-boss (fetch, cluster, digest, prune as jobs)
-- [ ] Accounts with Better Auth: email, Google
-- [ ] Per-user data: topics, sources, story state, keywords, settings
-- [ ] Onboarding for new users (pick country, language, topics)
+- [x] Accounts with Better Auth: email, Google
+- [x] Per-user data: topics, sources, story state, keywords, settings
+- [x] Onboarding for new users (pick country, language, topics)
 - [ ] Interface in English and Amharic (next-intl), language switch
 - [ ] `/api/v1` JSON API with auth, for the Telegram Mini App and future mobile app
 - [ ] Product event table (`events`) and helper to record events

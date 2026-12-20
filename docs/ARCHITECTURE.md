@@ -4,7 +4,7 @@ This document explains how Ahun is built, why it is built that way, and how the 
 
 ## 1. What Ahun is, in one paragraph
 
-Ahun is a single-user, self-hosted news reader. It pulls stories from feeds you choose, merges duplicate coverage into one story, ranks the stories, and shows a short finite list each day. A creator mode helps you turn a story into a spoken outline. The web app and a background worker share one Postgres 17 database with pgvector.
+Ahun is a multi-user, self-hosted news reader. Each reader has an account and chooses topics and sources; shared news is fetched once, merged into stories, ranked, and shown as a short finite list each day. A creator mode helps you turn a story into a spoken outline. The web app and a background worker share one Postgres 17 database with pgvector.
 
 ## 2. System overview
 
@@ -47,7 +47,8 @@ One process serves the pages. A pg-boss worker runs the jobs: it ticks every min
 | HTTP | `undici` | Needed for the guarded DNS lookup in the safe fetcher. |
 | Email | `nodemailer` | Any SMTP server. |
 | Validation | `zod` | Validates the AI reply before it reaches the interface. |
-| Tests | Vitest | 157 tests run on PGlite. 3 pg-boss worker tests run on a real Postgres when `AHUN_TEST_PG_URL` is set. Feeds are served from local fixture servers. |
+| Auth | Better Auth (email and password, optional Google) | Owns users, sessions and accounts, and works with no external service. The Drizzle adapter stores everything in the same Postgres database. |
+| Tests | Vitest | 172 tests run on PGlite. 3 pg-boss worker tests run on a real Postgres when `AHUN_TEST_PG_URL` is set. Feeds are served from local fixture servers. |
 
 ## 4. Phases
 
@@ -62,7 +63,7 @@ Version 1 was built in six phases. Each one ended with passing tests before the 
 | 4. Creator mode | Notes, outline generator, optional AI, posted tracker | Outlines with or without AI, streak |
 | 5. Digest and delivery | Scheduler, morning email, OPML, Docker, docs | One-container deployment |
 
-Version 2 then started phase 1: the schema and app moved to Postgres 17 + pgvector, jobs moved to pg-boss, and existing v1 SQLite data imports with `npm run import-v1`. See `docs/ROADMAP.md` for the current phases.
+Version 2 then started phase 1: the schema and app moved to Postgres 17 + pgvector, jobs moved to pg-boss, and existing v1 SQLite data imports with `npm run import-v1`. Phase 1B added accounts with Better Auth, moved personal data under a user id, and added onboarding for country, language and topics. See `docs/ROADMAP.md` for the current phases.
 
 ## 5. Data model
 
@@ -70,15 +71,21 @@ All times are UTC milliseconds. They are stored as Postgres `bigint` columns and
 
 | Table | Holds |
 | --- | --- |
-| `topics` | The ten built-in topics: whether you follow each and how much of it you want (`boost`: 0.5, 1 or 1.6). |
-| `sources` | One row per feed: kind (`rss`, `youtube`, `hackernews`, `reddit`), country, type, weight, and fetch health (`etag`, `lastOkAt`, `lastError`, `failureCount`, `pausedAt`). |
+| `users`, `sessions`, `accounts`, `verifications` | Better Auth tables. `users` also holds `country` (set at onboarding) and `language` (`en` or `am`, default `en`). |
+| `topics` | The ten built-in topics (catalog only). |
+| `user_topics` | Per-reader topic choices: `enabled` and `boost` (0.5, 1 or 1.6). Onboarding is complete when a reader has at least one enabled row. |
+| `sources` | One row per feed: kind (`rss`, `youtube`, `hackernews`, `reddit`), country, type, weight, fetch health (`etag`, `lastOkAt`, `lastError`, `failureCount`, `pausedAt`) and `added_by` for custom sources. |
+| `user_sources` | Per-reader overrides for a source: `enabled` and `weight`. No row means the source default. |
+| `user_settings` | Per-reader key and value pairs: feed size, last visit, digest settings. |
 | `items` | One row per article or video, linked to its source and its story. |
 | `stories` | One row per event: headline, summary, image, first and last publication time, number of outlets, coverage weight, top Hacker News points. |
-| `story_state` | Your personal state for a story: saved, read, hidden, posted, notes, and the last generated outline as JSON. |
-| `keyword_rules` | Words to hide or boost. |
-| `settings` | Key and value pairs: feed size, last visit, digest settings. |
+| `story_state` | One row per reader and story: saved, read, hidden, posted, notes, and the last generated outline as JSON. |
+| `keyword_rules` | One reader's words to hide or boost. |
+| `settings` | System-wide key and value pairs: last ingest time, queue time, last prune date. |
 | `ingest_runs` | A short history of refreshes, shown in Settings. |
 | `locks` | Cross-process ingest lock, so two ingest runs never overlap. |
+
+Shared news (`sources`, `items`, `stories`, `ingest_runs`) is global. Ingest is global too: it fetches an enabled, unpaused source when its topic is followed by at least one reader. Every personal data function takes `userId` as an explicit argument, so isolation is visible at the call site.
 
 Built-in topics and sources come from `src/packs/catalog.ts`. `syncPacks` makes the database match the catalog on every start. It never overwrites a choice you made (topic on or off, source on or off, weights).
 
@@ -165,6 +172,7 @@ The same idea appears twice more: the **day line** at the top of Today (one dot 
 ### 7.3 Structure
 
 ```
+Onboarding     first run: country, language and topics (shown on Today until a topic is on)
 Today          the finite feed, topic chips, "You're caught up"
 Story          headline, who covered it as a vertical timeline, Your post (creator mode)
 Topics         follow, and see more or less of each
@@ -173,7 +181,7 @@ Saved          kept past the 30-day cleanup
 Search         the last 30 days
 Posted         streak and history
 Digest         preview and test email
-Settings       theme, feed size, keywords, digest, AI status, refresh history
+Settings       theme, feed size, keywords, digest, AI status, refresh history, account and sign out
 ```
 
 Phones get a bottom bar (Today, Topics, Saved, Posted, Settings) and a search icon in the header. From 768 px up there is a sidebar instead. Content is one column, at most 42 rem wide.
@@ -208,7 +216,7 @@ The outline lives in `src/creator/outline.ts`.
 
 ## 9. Security notes
 
-- **Access:** one password (`AHUN_PASSWORD`), checked in constant time. A successful login sets an HMAC-signed, HTTP-only, same-site cookie valid for 30 days. Eight failed attempts in ten minutes lock the address out for the rest of the window. `src/proxy.ts` guards every page and API route except the sign-in page, the offline page, icons, the manifest and the service worker.
+- **Access:** Better Auth accounts with email and password (minimum 8 characters) and optional Google sign-in. Sessions live in the database and are referenced by an HTTP-only cookie. `src/proxy.ts` checks the session cookie and redirects visitors without one to `/login`; API routes without a cookie get `401`. Every page, server action and route handler then calls `requireUser()`, which validates the session in the database through Better Auth. Actions never read a user id from form input; they take it from the session.
 - **Redirects after sign-in** accept only local paths.
 - **Outbound requests** go through the safe fetcher (section 6.1).
 - **Untrusted content:** feed text is stripped of HTML and rendered as plain text. Source links open with `rel="noopener noreferrer"`. The digest preview is a sandboxed iframe.
@@ -226,7 +234,7 @@ The outline lives in `src/creator/outline.ts`.
 | Worker inside the web process by default | One process to run for small installs. Docker Compose runs it as its own service instead. | You scale the web tier horizontally. Then run `npm run worker` once. |
 | Title-based clustering | Explainable, fast, free, offline. | Real-world misses show up. |
 | Server Components and server actions, no REST API | Less code and less surface to secure. | You build a mobile app that needs an API. |
-| Cookie password, no user accounts | The product is personal. | Multi-user. |
+| Better Auth accounts | Real multi-user isolation with email and optional Google sign-in, all in the same Postgres database. | A need for SSO or enterprise identity. |
 | Hand-written service worker | Small and fully understood. | You need background sync or push. |
 | `ignore-scripts=true` in `.npmrc` | npm would compile better-sqlite3 on every install even though it ships binaries, which needs a C++ toolchain and a download from nodejs.org. It is now used only to import v1 data. | A dependency that truly needs an install script is added. |
 | `output: standalone` only in Docker | `npm start` works unchanged for everyone else. | Never. |
@@ -234,7 +242,7 @@ The outline lives in `src/creator/outline.ts`.
 
 ## 11. Testing
 
-`npm test` runs 157 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, the query layer, authentication, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout and the v1 importer.
+`npm test` runs 172 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, the query layer, accounts and sessions, per-user data isolation, onboarding, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout and the v1 importer.
 
 The pg-boss worker tests need a real Postgres server. `npm test` skips them. Run them with:
 
@@ -260,9 +268,8 @@ Live feeds cannot be tested in a sandbox. `npm run verify-sources` does that on 
 
 **Change the look.** Edit the tokens at the top of `src/app/globals.css`. Components read colours only through those variables.
 
-## 13. Ideas for a second version
+## 13. Ideas for a later phase
 
-- Multiple readers: accounts, per-user data and onboarding (phase 1B of v2).
 - Embedding-based clustering behind `isSameStory`.
 - Facebook and X: neither offers a feed an individual can read without an account or paid API, so they are left out on purpose. Bluesky and Mastodon are the realistic social sources.
 - Push notifications for stories that cross a coverage threshold.
