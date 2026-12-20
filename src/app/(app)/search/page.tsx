@@ -6,15 +6,17 @@ import { StoryShell } from "@/components/story-shell";
 import { SubmitButton } from "@/components/submit-button";
 import { cfg } from "@/lib/env";
 import { plural } from "@/lib/format";
+import { requireUser } from "@/lib/session";
 import { searchStories } from "@/stories/queries";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Search" };
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const user = await requireUser();
   const q = ((await searchParams).q ?? "").trim().slice(0, 120);
   const now = Date.now();
-  const results = q ? await searchStories(getDb(), q, now) : [];
+  const results = q ? await searchStories(getDb(), user.id, q, now) : [];
 
   return (
     <>

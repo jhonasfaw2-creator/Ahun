@@ -1,28 +1,33 @@
 import type { Metadata } from "next";
+import { and, eq } from "drizzle-orm";
 import { removeSourceAction, resumeSourceAction, toggleSourceAction } from "@/app/actions";
 import { getDb } from "@/db/client";
-import { sources, topics, type Source } from "@/db/schema";
+import { sources, topics, userSources, userTopics, type Source } from "@/db/schema";
 import { AddSourceForm, ImportOpmlForm } from "@/components/forms";
 import { PageHeader } from "@/components/page-header";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionSwitch } from "@/components/switch";
 import { ago, plural, sourceLabel } from "@/lib/format";
+import { requireUser } from "@/lib/session";
 import { PAUSE_AFTER_FAILURES } from "@/ingest/run";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Sources" };
 
-const needsAttention = (s: Source) => s.enabled && (!!s.pausedAt || s.failureCount >= 3);
+/** A source as one user sees it: global fields plus the user's own on/off choice. */
+type UserSourceView = Source & { enabled: boolean; owned: boolean };
 
-function status(s: Source, now: number): { text: string; bad: boolean } {
+const needsAttention = (s: UserSourceView) => s.enabled && (!!s.pausedAt || s.failureCount >= 3);
+
+function status(s: UserSourceView, now: number): { text: string; bad: boolean } {
+  if (!s.enabled) return { text: "Off", bad: false };
   if (s.pausedAt) return { text: `Paused after ${PAUSE_AFTER_FAILURES} failed checks.${s.lastError ? ` Last error: ${s.lastError}` : ""}`, bad: true };
   if (s.failureCount >= 3) return { text: `Failed the last ${s.failureCount} checks.${s.lastError ? ` ${s.lastError}` : ""}`, bad: true };
-  if (!s.enabled) return { text: "Off", bad: false };
   if (s.lastOkAt) return { text: `Updated ${ago(s.lastOkAt, now)}`, bad: false };
   return { text: "Not checked yet", bad: false };
 }
 
-function SourceRow({ s, now }: { s: Source; now: number }) {
+function SourceRow({ s, now }: { s: UserSourceView; now: number }) {
   const st = status(s, now);
   const label = sourceLabel({ country: s.country, type: s.type });
   return (
@@ -31,7 +36,7 @@ function SourceRow({ s, now }: { s: Source; now: number }) {
         <p className="font-bold leading-tight">{s.name}</p>
         <p className="mt-0.5 text-[0.88rem] text-mute">{label || "Added by you"}</p>
         <p className={`mt-1 break-words text-[0.88rem] ${st.bad ? "text-danger" : "text-mute"}`}>{st.text}</p>
-        {(s.pausedAt || !s.builtin) && (
+        {(s.pausedAt || s.owned) && (
           <div className="-ml-2.5 mt-1 flex gap-1">
             {s.pausedAt && (
               <form action={resumeSourceAction.bind(null, s.id)}>
@@ -40,7 +45,7 @@ function SourceRow({ s, now }: { s: Source; now: number }) {
                 </SubmitButton>
               </form>
             )}
-            {!s.builtin && (
+            {s.owned && (
               <form action={removeSourceAction.bind(null, s.id)}>
                 <SubmitButton className="tool" pending="Removing…">
                   Remove
@@ -56,15 +61,30 @@ function SourceRow({ s, now }: { s: Source; now: number }) {
 }
 
 export default async function SourcesPage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
+  const user = await requireUser();
   const openTopic = (await searchParams).topic;
   const db = getDb();
   const now = Date.now();
   const allTopics = (await db.select().from(topics).orderBy(topics.position));
-  const all = (await db.select().from(sources).orderBy(sources.name));
+  const allSources = (await db.select().from(sources).orderBy(sources.name));
+  const overrides = new Map(
+    (await db.select().from(userSources).where(eq(userSources.userId, user.id))).map((r) => [r.sourceId, r]),
+  );
+  // Built-in sources plus custom sources this user added. Other users' custom sources stay private.
+  const all: UserSourceView[] = allSources
+    .filter((s) => s.builtin || s.addedBy === user.id)
+    .map((s) => {
+      const override = overrides.get(s.id);
+      return { ...s, enabled: override ? override.enabled : s.enabled, owned: !s.builtin && s.addedBy === user.id };
+    });
   const attention = all.filter(needsAttention);
   const mine = all.filter((s) => !s.builtin);
   const options = allTopics.map((t) => ({ id: t.id, name: t.name }));
-  const defaultTopic = allTopics.find((t) => t.enabled)?.id ?? allTopics[0]?.id ?? "world";
+  const followed = await db
+    .select({ topicId: userTopics.topicId })
+    .from(userTopics)
+    .where(and(eq(userTopics.userId, user.id), eq(userTopics.enabled, true)));
+  const defaultTopic = followed[0]?.topicId ?? allTopics[0]?.id ?? "world";
 
   return (
     <>

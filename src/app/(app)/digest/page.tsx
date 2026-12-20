@@ -6,15 +6,16 @@ import { PageHeader } from "@/components/page-header";
 import { buildDigest } from "@/digest/build";
 import { getDigestConfig } from "@/digest/send";
 import { cfg } from "@/lib/env";
+import { requireUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Digest" };
-
 export default async function DigestPage() {
+  const user = await requireUser();
   const db = getDb();
   const c = cfg();
-  const conf = await getDigestConfig(db);
-  const digest = await buildDigest(db, { tz: c.tz, publicUrl: c.publicUrl });
+  const conf = await getDigestConfig(db, user.id);
+  const digest = await buildDigest(db, user.id, { tz: c.tz, publicUrl: c.publicUrl });
 
   return (
     <>

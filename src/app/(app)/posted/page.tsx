@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { cfg } from "@/lib/env";
 import { dayMonth, plural } from "@/lib/format";
+import { requireUser } from "@/lib/session";
 import { localDate, postStreak } from "@/lib/time";
 import { getPosted } from "@/stories/queries";
 
@@ -13,9 +14,10 @@ export const metadata: Metadata = { title: "Posted" };
 const DAY = 24 * 60 * 60 * 1000;
 
 export default async function PostedPage() {
+  const user = await requireUser();
   const now = Date.now();
   const { tz } = cfg();
-  const posted = await getPosted(getDb(), now);
+  const posted = await getPosted(getDb(), user.id, now);
   const postedDays = new Set(posted.map((p) => localDate(p.postedAt, tz)));
   const streak = postStreak(
     posted.map((p) => p.postedAt),

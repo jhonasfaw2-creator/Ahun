@@ -11,6 +11,7 @@ import { StoryShell } from "@/components/story-shell";
 import { DEFAULT_TOPIC_IDS } from "@/packs/catalog";
 import { cfg } from "@/lib/env";
 import { plural } from "@/lib/format";
+import { requireUser } from "@/lib/session";
 import { longDay } from "@/lib/time";
 import { isIngesting } from "@/ingest/run";
 import { PAGE_STEP, getToday } from "@/stories/queries";
@@ -20,6 +21,7 @@ export const dynamic = "force-dynamic";
 type Search = { topic?: string; view?: string; more?: string; pick?: string };
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const user = await requireUser();
   const sp = await searchParams;
   const db = getDb();
   const now = Date.now();
@@ -27,14 +29,14 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const view = sp.view === "read" ? "read" : "today";
   const more = Math.min(Math.max(Number.parseInt(sp.more ?? "0", 10) || 0, 0), 12);
 
-  let data = await getToday(db, { view, more, now });
+  let data = await getToday(db, user.id, { view, more, now });
   if (data.enabledTopicCount === 0) {
     const all = (await db.select().from(topics).orderBy(topics.position));
-    return <Onboarding topics={all} defaults={DEFAULT_TOPIC_IDS} complain={sp.pick === "none"} />;
+    return <Onboarding topics={all} defaults={DEFAULT_TOPIC_IDS} complain={sp.pick === "none"} country={user.country} language={user.language} />;
   }
 
   const topic = data.topics.some((t) => t.id === sp.topic) ? sp.topic : undefined;
-  if (topic) data = await getToday(db, { view, more, now, topic });
+  if (topic) data = await getToday(db, user.id, { view, more, now, topic });
 
   const ingesting = await isIngesting(db);
   const href = (params: Record<string, string | number | undefined>) => {

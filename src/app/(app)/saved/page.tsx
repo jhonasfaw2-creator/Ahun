@@ -6,14 +6,16 @@ import { StoryRow } from "@/components/story-row";
 import { StoryShell } from "@/components/story-shell";
 import { cfg } from "@/lib/env";
 import { plural } from "@/lib/format";
+import { requireUser } from "@/lib/session";
 import { getSaved } from "@/stories/queries";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Saved" };
 
 export default async function SavedPage() {
+  const user = await requireUser();
   const now = Date.now();
-  const cards = await getSaved(getDb(), now);
+  const cards = await getSaved(getDb(), user.id, now);
   return (
     <>
       <PageHeader title="Saved">{cards.length ? `${plural(cards.length, "story", "stories")}. Saved stories are kept after the 30-day cleanup.` : undefined}</PageHeader>

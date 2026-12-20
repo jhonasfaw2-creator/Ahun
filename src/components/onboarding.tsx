@@ -1,10 +1,33 @@
-import { startAction } from "@/app/actions";
+"use client";
+
+import { useActionState } from "react";
+import { startAction, type Notice } from "@/app/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Sunmark } from "@/components/wordmark";
-import type { Topic } from "@/db/schema";
+import { COUNTRIES, LANGUAGES } from "@/lib/countries";
 
-/** First run: choose what to follow. Nothing is fetched until at least one topic is on. */
-export function Onboarding({ topics, defaults, complain }: { topics: Topic[]; defaults: string[]; complain: boolean }) {
+interface TopicOption {
+  id: string;
+  name: string;
+  description: string;
+}
+
+/** First run: choose country, language and topics. Nothing is fetched until at least one topic is on. */
+export function Onboarding({
+  topics,
+  defaults,
+  complain,
+  country,
+  language,
+}: {
+  topics: TopicOption[];
+  defaults: string[];
+  complain: boolean;
+  country: string | null;
+  language: string;
+}) {
+  const [state, action] = useActionState<Notice | undefined, FormData>(startAction, complain ? { ok: false, message: "Pick at least one topic to start your feed." } : undefined);
+
   return (
     <div>
       <Sunmark size={44} />
@@ -12,10 +35,35 @@ export function Onboarding({ topics, defaults, complain }: { topics: Topic[]; de
       <p className="mt-3 max-w-[34rem] text-[1.05rem] text-mute">
         Ahun gathers stories from news sites, YouTube channels, Hacker News and Reddit, merges the duplicates, and gives you one short list a day. You can change topics at any time.
       </p>
-      <form action={startAction} className="mt-8">
-        <fieldset>
-          <legend className="sr-only">Topics to follow</legend>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+      <form action={action} className="mt-8">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold">Country</span>
+            <select name="country" required defaultValue={country ?? ""} className="field">
+              <option value="" disabled>
+                Choose your country
+              </option>
+              {COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold">Language</span>
+            <select name="language" required defaultValue={language} className="field">
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <fieldset className="mt-7">
+          <legend className="text-sm font-semibold">Topics to follow</legend>
+          <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
             {topics.map((t) => (
               <label
                 key={t.id}
@@ -38,9 +86,9 @@ export function Onboarding({ topics, defaults, complain }: { topics: Topic[]; de
             ))}
           </div>
         </fieldset>
-        {complain && (
+        {state && !state.ok && (
           <p role="alert" className="mt-4 text-danger">
-            Pick at least one topic to start your feed.
+            {state.message}
           </p>
         )}
         <div className="mt-7 flex items-center gap-4">

@@ -7,6 +7,7 @@ import { StoryToolbar } from "@/components/story-shell";
 import { getDb } from "@/db/client";
 import { aiConfigured, cfg } from "@/lib/env";
 import { clock, dayMonth, plural, sourceLabel } from "@/lib/format";
+import { currentUser, requireUser } from "@/lib/session";
 import { localDate } from "@/lib/time";
 import type { Outline } from "@/creator/outline";
 import { getStory } from "@/stories/queries";
@@ -16,8 +17,9 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const user = await currentUser();
   const id = Number((await params).id);
-  const detail = Number.isInteger(id) ? await getStory(getDb(), id) : null;
+  const detail = user && Number.isInteger(id) ? await getStory(getDb(), user.id, id) : null;
   return { title: detail?.card.headline ?? "Story" };
 }
 
@@ -33,11 +35,12 @@ function parseOutline(raw: string | null): Outline | null {
 }
 
 export default async function StoryPage({ params }: Params) {
+  const user = await requireUser();
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();
   const now = Date.now();
   const { tz } = cfg();
-  const detail = await getStory(getDb(), id, now);
+  const detail = await getStory(getDb(), user.id, id, now);
   if (!detail) notFound();
 
   const { card, items } = detail;

@@ -3,16 +3,17 @@ import Link from "next/link";
 import { addKeywordAction, feedSizeAction, logoutAction, removeKeywordAction } from "@/app/actions";
 import { getDb } from "@/db/client";
 import { keywordRules } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { DigestForm } from "@/components/forms";
 import { RefreshButton } from "@/components/ingest-watch";
 import { PageHeader } from "@/components/page-header";
 import { SubmitButton } from "@/components/submit-button";
 import { ThemePicker } from "@/components/theme-picker";
 import { getDigestConfig } from "@/digest/send";
-import { authEnabled } from "@/lib/auth";
 import { aiConfigured, cfg } from "@/lib/env";
 import { plural } from "@/lib/format";
-import { DEFAULT_FEED_SIZE, SETTING, getNumberSetting } from "@/lib/settings";
+import { requireUser } from "@/lib/session";
+import { DEFAULT_FEED_SIZE, USER_SETTING, getUserNumberSetting } from "@/lib/settings";
 import { shortStamp } from "@/lib/time";
 import { getRecentRuns } from "@/stories/queries";
 
@@ -51,12 +52,13 @@ function KeywordList({ rules }: { rules: Array<{ id: number; value: string }> })
 }
 
 export default async function SettingsPage() {
+  const user = await requireUser();
   const db = getDb();
   const c = cfg();
-  const rules = (await db.select().from(keywordRules));
-  const digest = await getDigestConfig(db);
+  const rules = await db.select().from(keywordRules).where(eq(keywordRules.userId, user.id));
+  const digest = await getDigestConfig(db, user.id);
   const runs = await getRecentRuns(db);
-  const feedSize = await getNumberSetting(db, SETTING.feedSize, DEFAULT_FEED_SIZE);
+  const feedSize = await getUserNumberSetting(db, user.id, USER_SETTING.feedSize, DEFAULT_FEED_SIZE);
   const ai = aiConfigured();
 
   return (
@@ -170,19 +172,20 @@ export default async function SettingsPage() {
         </p>
       </Section>
 
-      {authEnabled() && (
-        <Section id="account" title="Account">
-          <form action={logoutAction}>
-            <SubmitButton className="btn btn-quiet" pending="Signing out…">
-              Sign out
-            </SubmitButton>
-          </form>
-        </Section>
-      )}
+      <Section id="account" title="Account">
+        <p className="max-w-prose">
+          Signed in as <span className="font-semibold">{user.email}</span>.
+        </p>
+        <form action={logoutAction} className="mt-4">
+          <SubmitButton className="btn btn-quiet" pending="Signing out…">
+            Sign out
+          </SubmitButton>
+        </form>
+      </Section>
 
       <Section id="about" title="About">
         <p className="max-w-prose text-mute">
-          Ahun means “now” in Amharic. It is an open-source news reader you host yourself: no accounts, no tracking, no algorithm except the one you can read in the code.
+          Ahun means “now” in Amharic. It is an open-source news reader you host yourself: no tracking, no algorithm except the one you can read in the code.
         </p>
       </Section>
     </>

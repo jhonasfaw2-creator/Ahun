@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { PhoneBar, Sidebar } from "@/components/nav";
 import { Wordmark } from "@/components/wordmark";
+import { requireUser } from "@/lib/session";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  await requireUser();
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
