@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { resetDb, testDb } from "./db";
-import { items, sources, stories, topics } from "@/db/schema";
+import { followTopic, makeUser, resetDb, testDb } from "./db";
+import { items, sources, stories } from "@/db/schema";
 import { ingestAll } from "@/ingest/run";
 import type { RawItem } from "@/ingest/parse";
 import { isSameStory, makeSig, similarity } from "@/stories/cluster";
@@ -65,8 +65,9 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await resetDb(db);
-  await db.update(topics).set({ enabled: true }).where(eq(topics.id, "world"));
-  await db.update(topics).set({ enabled: true }).where(eq(topics.id, "technology"));
+  const userId = await makeUser(db);
+  await followTopic(db, userId, "world");
+  await followTopic(db, userId, "technology");
 });
 
 const item = (guid: string, title: string, hours: number, extra: Partial<RawItem> = {}): RawItem => ({

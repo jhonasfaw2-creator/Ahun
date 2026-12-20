@@ -1,10 +1,9 @@
-import { eq } from "drizzle-orm";
 import { closeDb } from "@/db/client";
 import { readyDb } from "@/db/ready";
-import { topics } from "@/db/schema";
+import { userTopics } from "@/db/schema";
 import { ingestAll } from "@/ingest/run";
 import type { RawItem } from "@/ingest/parse";
-import { cfg } from "@/lib/env";
+import { resolveUserId } from "./user-arg";
 
 /**
  * Fills the database with made-up stories so you can look around Ahun without a network.
@@ -133,8 +132,14 @@ const DEMOS: Demo[] = [
 ];
 
 const db = await readyDb();
+const userId = await resolveUserId(db);
 const wanted = new Set(DEMOS.flatMap((d) => d.covers.map((c) => c.source.split(":")[0])));
-for (const id of wanted) await db.update(topics).set({ enabled: true }).where(eq(topics.id, id));
+for (const id of wanted) {
+  await db
+    .insert(userTopics)
+    .values({ userId, topicId: id, enabled: true, boost: 1 })
+    .onConflictDoUpdate({ target: [userTopics.userId, userTopics.topicId], set: { enabled: true } });
+}
 
 let n = 0;
 const bySource = new Map<string, RawItem[]>();

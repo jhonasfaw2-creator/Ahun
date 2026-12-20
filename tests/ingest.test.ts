@@ -1,13 +1,14 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { resetDb, testDb } from "./db";
-import { ingestRuns, items, sources, stories, topics, type Source } from "@/db/schema";
+import { followTopic, makeUser, resetDb, testDb } from "./db";
+import { ingestRuns, items, sources, stories, topics, userTopics, type Source } from "@/db/schema";
 import { ingestAll, PAUSE_AFTER_FAILURES } from "@/ingest/run";
 import { acquireLock } from "@/lib/settings";
 import { atom, hoursAgo, rss, startServer, type TestServer } from "./helpers";
 
 let db: Db;
+let user: string;
 let server: TestServer;
 
 async function addSource(name: string, path: string, extra: Partial<typeof sources.$inferInsert> = {}): Promise<Source> {
@@ -24,7 +25,9 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await resetDb(db, { seed: false });
-  await db.insert(topics).values({ id: "technology", name: "Technology", enabled: true });
+  user = await makeUser(db);
+  await db.insert(topics).values({ id: "technology", name: "Technology" });
+  await followTopic(db, user, "technology");
 });
 afterEach(async () => server?.close());
 
@@ -96,7 +99,7 @@ describe("ingestAll", () => {
   it("only fetches sources of enabled topics", async () => {
     server = await startServer({ "/a.xml": rss("A", [{ title: "Hello from a disabled topic", link: "https://a.test/1", date: hoursAgo(1) }]) });
     await addSource("A", "/a.xml");
-    await db.update(topics).set({ enabled: false });
+    await db.update(userTopics).set({ enabled: false }).where(eq(userTopics.userId, user));
     const r = await ingestAll({ db, ...base });
     expect(r.sourcesTotal).toBe(0);
   });

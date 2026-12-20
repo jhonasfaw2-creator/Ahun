@@ -27,11 +27,15 @@ function coverageLine(card: StoryCard): string {
   return card.sourceCount > 1 ? `${outlets}, first ${firstOutlet(card)}` : firstOutlet(card);
 }
 
-/** The morning brief: your top unread stories as email-safe HTML plus a plain-text twin. */
-export async function buildDigest(db: Db, opts: { now?: number; tz: string; publicUrl: string; limit?: number }): Promise<Digest> {
+/** The morning brief: one user's top unread stories as email-safe HTML plus a plain-text twin. */
+export async function buildDigest(
+  db: Db,
+  userId: string,
+  opts: { now?: number; tz: string; publicUrl: string; limit?: number },
+): Promise<Digest> {
   const now = opts.now ?? Date.now();
   const limit = opts.limit ?? 10;
-  const cards = (await getToday(db, { now })).cards.slice(0, limit);
+  const cards = (await getToday(db, userId, { now })).cards.slice(0, limit);
   const dateLabel = longDay(now, opts.tz);
   const link = (c: StoryCard) => `${opts.publicUrl}/story/${c.id}`;
 

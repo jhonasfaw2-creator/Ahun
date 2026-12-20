@@ -1,8 +1,21 @@
 import Database from "better-sqlite3";
-import { count, eq, getTableColumns, getTableName, sql } from "drizzle-orm";
+import { count, eq, getTableColumns, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import type { Db } from "@/db/client";
-import { ingestRuns, items, keywordRules, settings, sources, stories, storyState, topics } from "@/db/schema";
+import {
+  ingestRuns,
+  items,
+  keywordRules,
+  settings,
+  sources,
+  stories,
+  storyState,
+  topics,
+  users,
+  userSettings,
+  userTopics,
+} from "@/db/schema";
+import { SETTING } from "@/lib/settings";
 import { syncPacks } from "@/packs/sync";
 
 export interface ImportReport {
@@ -15,18 +28,6 @@ export interface ImportReport {
   settings: number;
   ingestRuns: number;
 }
-
-/** Import order: every table after the ones it references. `locks` is not carried over. */
-const TABLES = [
-  ["topics", topics],
-  ["sources", sources],
-  ["stories", stories],
-  ["items", items],
-  ["storyState", storyState],
-  ["keywordRules", keywordRules],
-  ["settings", settings],
-  ["ingestRuns", ingestRuns],
-] as const satisfies readonly (readonly [keyof ImportReport, PgTable])[];
 
 /** Tables with an identity id whose sequence must continue after the imported ids. */
 const IDENTITY_TABLES = ["sources", "stories", "items", "keyword_rules", "ingest_runs"];
@@ -45,50 +46,106 @@ function toRow(table: PgTable, raw: Record<string, unknown>): Record<string, unk
   return out;
 }
 
+async function insertChunks(tx: Db, table: PgTable, rows: Record<string, unknown>[]): Promise<void> {
+  if (!rows.length) return;
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    await tx.insert(table).values(rows.slice(i, i + CHUNK) as never);
+  }
+}
+
 /**
  * Copy a v1 SQLite database into an empty (or freshly seeded) Postgres database,
- * keeping every id so links between rows survive. Runs in one transaction.
+ * keeping every id so links between rows survive. Shared news goes to the shared tables;
+ * the v1 single user's topics, story state, keywords and settings go to `userId`.
+ * Runs in one transaction.
  */
-export async function importV1(sqlitePath: string, db: Db): Promise<ImportReport> {
+export async function importV1(sqlitePath: string, db: Db, userId: string): Promise<ImportReport> {
   const src = new Database(sqlitePath, { readonly: true, fileMustExist: true });
   try {
     const read = (name: string) => src.prepare(`select * from ${name}`).all() as Record<string, unknown>[];
     const report = {} as ImportReport;
 
     await db.transaction(async (tx) => {
-      const [{ n: storyRows }] = await tx.select({ n: count() }).from(stories);
-      const [{ n: userSources }] = await tx.select({ n: count() }).from(sources).where(eq(sources.builtin, false));
-      if (storyRows > 0 || userSources > 0) throw new Error("Target database already has data");
+      const [user] = await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+      if (!user) throw new Error(`Unknown user: ${userId}`);
+
+      const [{ n: existingStories }] = await tx.select({ n: count() }).from(stories);
+      const [{ n: userSourcesCount }] = await tx.select({ n: count() }).from(sources).where(eq(sources.builtin, false));
+      if (existingStories > 0 || userSourcesCount > 0) throw new Error("Target database already has data");
 
       // Only the built-in packs are here (no stories, no user sources): v1's own rows replace them.
       await tx.delete(sources);
       await tx.delete(topics);
       await tx.delete(settings);
 
+      // --- Shared catalog and news ---
+      const topicRaw = read("topics");
+      const topicRows = topicRaw.map((raw) => toRow(topics, raw));
+      await insertChunks(tx as unknown as Db, topics, topicRows);
+      report.topics = topicRows.length;
+
+      const sourceRows = read("sources").map((raw) => toRow(sources, raw));
+      if (sourceRows.length) await tx.insert(sources).values(sourceRows as never);
+      report.sources = sourceRows.length;
+
       const leads: { id: number; lead: number }[] = [];
-      for (const [key, table] of TABLES) {
-        const name = getTableName(table);
-        const rows = read(name).map((raw) => {
-          if (name === "stories" && raw.lead_item_id != null) {
-            // Items are inserted after stories, so the lead link is set once they exist.
-            leads.push({ id: raw.id as number, lead: raw.lead_item_id as number });
-            return toRow(table, { ...raw, lead_item_id: null });
-          }
-          return toRow(table, raw);
-        });
-        for (let i = 0; i < rows.length; i += CHUNK) {
-          await tx.insert(table).values(rows.slice(i, i + CHUNK));
+      const storyRaw = read("stories");
+      const storyRows = storyRaw.map((raw) => {
+        if (raw.lead_item_id != null) {
+          // Items are inserted after stories, so the lead link is set once they exist.
+          leads.push({ id: raw.id as number, lead: raw.lead_item_id as number });
+          return toRow(stories, { ...raw, lead_item_id: null });
         }
-        report[key] = rows.length;
-      }
+        return toRow(stories, raw);
+      });
+      await insertChunks(tx as unknown as Db, stories, storyRows);
+      report.stories = storyRows.length;
+
+      const itemRows = read("items").map((raw) => toRow(items, raw));
+      await insertChunks(tx as unknown as Db, items, itemRows);
+      report.items = itemRows.length;
 
       for (const { id, lead } of leads) {
         await tx.update(stories).set({ leadItemId: lead }).where(eq(stories.id, id));
       }
+
+      // --- The v1 user's personal choices ---
+      const userTopicRows = topicRaw.map((raw) => ({
+        userId,
+        topicId: raw.id as string,
+        enabled: Boolean(raw.enabled),
+        boost: typeof raw.boost === "number" ? raw.boost : 1,
+      }));
+      await insertChunks(tx as unknown as Db, userTopics, userTopicRows);
+
+      const stateRows = read("story_state").map((raw) => ({ ...toRow(storyState, raw), userId }));
+      await insertChunks(tx as unknown as Db, storyState, stateRows);
+      report.storyState = stateRows.length;
+
+      const keywordRows = read("keyword_rules").map((raw) => ({ ...toRow(keywordRules, raw), userId }));
+      await insertChunks(tx as unknown as Db, keywordRules, keywordRows);
+      report.keywordRules = keywordRows.length;
+
+      const globalKeys = new Set<string>(Object.values(SETTING));
+      const settingRows = read("settings");
+      const globalSettings: Record<string, unknown>[] = [];
+      const userSettingRows: Record<string, unknown>[] = [];
+      for (const raw of settingRows) {
+        const key = String(raw.key);
+        const value = String(raw.value);
+        if (globalKeys.has(key)) globalSettings.push({ key, value });
+        else userSettingRows.push({ userId, key, value });
+      }
+      await insertChunks(tx as unknown as Db, settings, globalSettings);
+      await insertChunks(tx as unknown as Db, userSettings, userSettingRows);
+      report.settings = settingRows.length;
+
+      const runRows = read("ingest_runs").map((raw) => toRow(ingestRuns, raw));
+      await insertChunks(tx as unknown as Db, ingestRuns, runRows);
+      report.ingestRuns = runRows.length;
+
       for (const name of IDENTITY_TABLES) {
-        await tx.execute(
-          sql.raw(`select setval(pg_get_serial_sequence('${name}', 'id'), coalesce(max(id), 1)) from ${name}`),
-        );
+        await tx.execute(sql.raw(`select setval(pg_get_serial_sequence('${name}', 'id'), coalesce(max(id), 1)) from ${name}`));
       }
     });
 

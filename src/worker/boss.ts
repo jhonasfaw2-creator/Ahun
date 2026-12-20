@@ -73,7 +73,7 @@ export function defaultHandlers(db: Db = getDb()): WorkerHandlers {
     tick: () =>
       runDueTasks(db, Date.now(), {
         ingest: (trigger) => ingestAll({ db, trigger }),
-        send: () => sendDigest(db),
+        send: (userId) => sendDigest(db, userId),
         log,
       }),
     ingest: async (job) => {

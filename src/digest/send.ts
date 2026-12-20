@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 import type { Db } from "@/db/client";
 import { buildDigest } from "@/digest/build";
 import { cfg } from "@/lib/env";
-import { SETTING, getSetting } from "@/lib/settings";
+import { USER_SETTING, getUserSetting } from "@/lib/settings";
 
 export interface DigestConfig {
   enabled: boolean;
@@ -11,12 +11,12 @@ export interface DigestConfig {
   smtpReady: boolean;
 }
 
-/** Settings page values win over environment defaults. */
-export async function getDigestConfig(db: Db): Promise<DigestConfig> {
+/** Per-user digest values. A user has a digest when they set an address; SMTP must be configured. */
+export async function getDigestConfig(db: Db, userId: string): Promise<DigestConfig> {
   const c = cfg();
-  const to = (await getSetting(db, SETTING.digestTo)) ?? c.digestTo;
-  const stored = await getSetting(db, SETTING.digestEnabled);
-  const time = (await getSetting(db, SETTING.digestTime)) ?? c.digestTime;
+  const to = (await getUserSetting(db, userId, USER_SETTING.digestTo)) ?? "";
+  const stored = await getUserSetting(db, userId, USER_SETTING.digestEnabled);
+  const time = (await getUserSetting(db, userId, USER_SETTING.digestTime)) ?? c.digestTime;
   const smtpReady = c.smtpUrl.length > 0;
   return {
     enabled: (stored === undefined ? to.length > 0 : stored === "1") && to.length > 0 && smtpReady,
@@ -32,14 +32,14 @@ export interface SendResult {
   count?: number;
 }
 
-export async function sendDigest(db: Db, now = Date.now(), override?: { to?: string }): Promise<SendResult> {
+export async function sendDigest(db: Db, userId: string, now = Date.now(), override?: { to?: string }): Promise<SendResult> {
   const c = cfg();
-  const conf = await getDigestConfig(db);
+  const conf = await getDigestConfig(db, userId);
   const to = override?.to ?? conf.to;
   if (!c.smtpUrl) return { sent: false, reason: "SMTP_URL is not set." };
   if (!to) return { sent: false, reason: "No recipient address is set." };
 
-  const digest = await buildDigest(db, { now, tz: c.tz, publicUrl: c.publicUrl });
+  const digest = await buildDigest(db, userId, { now, tz: c.tz, publicUrl: c.publicUrl });
   try {
     const transport = nodemailer.createTransport(c.smtpUrl);
     await transport.sendMail({ from: c.smtpFrom, to, subject: digest.subject, text: digest.text, html: digest.html });

@@ -1,7 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { sources, topics } from "@/db/schema";
+import { sources, topics, userSources, userTopics } from "@/db/schema";
 import { cleanTitle, isHttpUrl } from "@/lib/text";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -80,8 +80,8 @@ export interface ImportResult {
   sourceIds: number[];
 }
 
-/** Add every feed in an OPML file to one topic. Existing URLs are skipped. */
-export async function importOpml(db: Db, text: string, topicId: string, now = Date.now()): Promise<ImportResult> {
+/** Add every feed in an OPML file to one topic for this user. Existing URLs are skipped. */
+export async function importOpml(db: Db, userId: string, text: string, topicId: string, now = Date.now()): Promise<ImportResult> {
   const entries = parseOpml(text);
   const result: ImportResult = { added: 0, skipped: 0, sourceIds: [] };
   const [topic] = await db.select().from(topics).where(eq(topics.id, topicId)).limit(1);
@@ -100,6 +100,7 @@ export async function importOpml(db: Db, text: string, topicId: string, now = Da
           url: e.xmlUrl,
           siteUrl: e.htmlUrl && isHttpUrl(e.htmlUrl) ? e.htmlUrl : null,
           type: kind === "youtube" ? "video" : kind === "reddit" ? "community" : "independent",
+          addedBy: userId,
           createdAt: now,
         })
         .onConflictDoNothing()
@@ -107,11 +108,17 @@ export async function importOpml(db: Db, text: string, topicId: string, now = Da
       if (row) {
         result.added += 1;
         result.sourceIds.push(row.id);
+        await tx.insert(userSources).values({ userId, sourceId: row.id, enabled: true, weight: 1 }).onConflictDoNothing();
       } else {
         result.skipped += 1;
       }
     }
-    if (result.added) await tx.update(topics).set({ enabled: true }).where(eq(topics.id, topicId));
+    if (result.added) {
+      await tx
+        .insert(userTopics)
+        .values({ userId, topicId, enabled: true, boost: 1 })
+        .onConflictDoUpdate({ target: [userTopics.userId, userTopics.topicId], set: { enabled: true } });
+    }
   });
   return result;
 }

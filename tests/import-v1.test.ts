@@ -6,13 +6,14 @@ import { asc, count, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "@/db/client";
 import { importV1 } from "@/db/import-v1";
-import { items, sources, stories, storyState, topics } from "@/db/schema";
-import { resetDb, testDb } from "./db";
+import { items, keywordRules, settings, sources, stories, storyState, topics, userSettings, userTopics } from "@/db/schema";
+import { makeUser, resetDb, testDb } from "./db";
 
 const T = 1_800_000_000_000;
 let dir: string;
 let file: string;
 let db: Db;
+let userId: string;
 
 /** A small v1 database built from the real v1 schema. */
 function buildV1(target: string) {
@@ -53,11 +54,14 @@ beforeAll(async () => {
   db = await testDb();
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
-beforeEach(() => resetDb(db, { seed: false }));
+beforeEach(async () => {
+  await resetDb(db, { seed: false });
+  userId = await makeUser(db);
+});
 
 describe("importV1", () => {
   it("copies every row", async () => {
-    const report = await importV1(file, db);
+    const report = await importV1(file, db, userId);
     expect(report).toEqual({
       topics: 2,
       sources: 3,
@@ -74,17 +78,30 @@ describe("importV1", () => {
       [11, 102],
     ]);
     const [state] = await db.select().from(storyState);
-    expect(state).toMatchObject({ storyId: 10, savedAt: T + 9, notes: "ሰላም" });
-    const [world] = await db.select().from(topics).where(eq(topics.id, "world"));
-    expect(world.enabled).toBe(true);
+    expect(state).toMatchObject({ userId, storyId: 10, savedAt: T + 9, notes: "ሰላም" });
+    const [rule] = await db.select().from(keywordRules);
+    expect(rule).toMatchObject({ userId, action: "mute", value: "football" });
+    const choices = await db.select().from(userTopics).orderBy(asc(userTopics.topicId));
+    expect(choices.map((r) => [r.topicId, r.enabled, r.boost])).toEqual([
+      ["ethiopia", false, 0.5],
+      ["world", true, 1.6],
+    ]);
     const [video] = await db.select().from(items).where(eq(items.id, 101));
     expect(video.isVideo).toBe(true);
     const [mine] = await db.select().from(sources).where(eq(sources.id, 7));
     expect(mine).toMatchObject({ packKey: null, builtin: false, name: "My Blog" });
   });
 
+  it("moves v1 settings to the user or keeps the global ones", async () => {
+    await importV1(file, db, userId);
+    const mine = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
+    expect(mine.map((r) => [r.key, r.value])).toEqual([["digest.enabled", "1"]]);
+    const global = await db.select().from(settings);
+    expect(global.map((r) => [r.key, r.value])).toEqual([["lastIngestAt", String(T)]]);
+  });
+
   it("new rows continue after imported ids", async () => {
-    await importV1(file, db);
+    await importV1(file, db, userId);
     const [s] = await db
       .insert(stories)
       .values({ topicId: "world", headline: "New", firstAt: T, lastAt: T, createdAt: T, updatedAt: T })
@@ -99,9 +116,10 @@ describe("importV1", () => {
 
   it("imports into a freshly seeded database", async () => {
     await resetDb(db); // built-in packs seeded, as db:migrate leaves it
-    await importV1(file, db);
-    const [world] = await db.select().from(topics).where(eq(topics.id, "world"));
-    const [ethiopia] = await db.select().from(topics).where(eq(topics.id, "ethiopia"));
+    const userId = await makeUser(db);
+    await importV1(file, db, userId);
+    const [world] = await db.select().from(userTopics).where(eq(userTopics.topicId, "world"));
+    const [ethiopia] = await db.select().from(userTopics).where(eq(userTopics.topicId, "ethiopia"));
     expect([world.enabled, world.boost]).toEqual([true, 1.6]);
     expect([ethiopia.enabled, ethiopia.boost]).toEqual([false, 0.5]);
     // syncPacks ran afterwards: the catalog is back, and the v1 feed that left it is off
@@ -114,8 +132,8 @@ describe("importV1", () => {
   });
 
   it("refuses a non-empty target", async () => {
-    await importV1(file, db);
-    await expect(importV1(file, db)).rejects.toThrow("Target database already has data");
+    await importV1(file, db, userId);
+    await expect(importV1(file, db, userId)).rejects.toThrow("Target database already has data");
     const [{ n }] = await db.select({ n: count() }).from(items);
     expect(n).toBe(4);
   });

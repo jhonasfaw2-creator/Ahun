@@ -1,26 +1,30 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { syncPacks } from "@/packs/sync";
-import { resetDb, testDb } from "./db";
-import { sources, topics } from "@/db/schema";
+import { followTopic, makeUser, resetDb, testDb } from "./db";
+import { sources, topics, userSources, userTopics } from "@/db/schema";
 import { buildDigest } from "@/digest/build";
 import { ingestAll } from "@/ingest/run";
 import type { RawItem } from "@/ingest/parse";
 import { buildOpml, importOpml, parseOpml } from "@/sources/opml";
 import { addSourceFromInput, removeSource } from "@/sources/service";
 import { runDueTasks } from "@/worker/scheduler";
-import { SETTING, getSetting, setSetting } from "@/lib/settings";
+import { SETTING, USER_SETTING, getSetting, getUserSetting, setSetting, setUserSetting } from "@/lib/settings";
 import { pruneOld } from "@/ingest/prune";
 import { patchState, setSaved } from "@/stories/state";
 import { stories } from "@/db/schema";
 import { rss, startServer, hoursAgo, type TestServer } from "./helpers";
 
 let db: Db;
+let user: string;
 beforeAll(async () => {
   db = await testDb();
 });
-beforeEach(async () => resetDb(db));
+beforeEach(async () => {
+  await resetDb(db);
+  user = await makeUser(db);
+});
 
 describe("OPML", () => {
   it("exports sources grouped by topic and re-imports them", async () => {
@@ -37,14 +41,14 @@ describe("OPML", () => {
         <outline text="Videos" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv"/>
         <outline text="Bad" xmlUrl="javascript:alert(1)"/></outline>
       <outline text="The Verge" xmlUrl="https://www.theverge.com/rss/index.xml"/></body></opml>`;
-    const r = await importOpml(db, opml, "dev", 1);
+    const r = await importOpml(db, user, opml, "dev", 1);
     expect(r).toMatchObject({ added: 2, skipped: 1 });
     const rows = await db.select().from(sources).where(eq(sources.topicId, "dev"));
     expect(rows.find((s) => s.url.includes("blog.example.com"))).toMatchObject({ name: "Blog & Co", kind: "rss" });
     expect(rows.find((s) => s.url.includes("youtube"))).toMatchObject({ kind: "youtube", type: "video" });
-    expect((await db.select().from(topics).where(eq(topics.id, "dev")))[0]?.enabled).toBe(true);
+    expect((await db.select().from(userTopics).where(and(eq(userTopics.userId, user), eq(userTopics.topicId, "dev"))))[0]?.enabled).toBe(true);
     expect(() => parseOpml("<html/>")).toThrow(/not valid OPML/);
-    await expect(importOpml(db, opml, "nope")).rejects.toThrow(/Unknown topic/);
+    await expect(importOpml(db, user, opml, "nope")).rejects.toThrow(/Unknown topic/);
   });
 });
 
@@ -57,28 +61,30 @@ describe("sources service", () => {
       "/": `<html><head><link rel="alternate" type="application/rss+xml" href="/rss"></head></html>`,
       "/rss": rss("My Blog", [{ title: "A brand new post about databases", link: "https://blog.test/1", date: hoursAgo(1) }]),
     });
-    const r = await addSourceFromInput(db, server.url, "dev");
+    const r = await addSourceFromInput(db, user, server.url, "dev");
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.source).toMatchObject({ name: "My Blog", topicId: "dev", builtin: false, failureCount: 0 });
     expect(r.preview.count).toBe(1);
-    expect((await db.select().from(topics).where(eq(topics.id, "dev")))[0]?.enabled).toBe(true);
+    expect((await db.select().from(userTopics).where(and(eq(userTopics.userId, user), eq(userTopics.topicId, "dev"))))[0]?.enabled).toBe(true);
     expect(await db.select().from(stories)).toHaveLength(1);
 
-    const again = await addSourceFromInput(db, server.url, "dev");
+    const again = await addSourceFromInput(db, user, server.url, "dev");
     expect(again).toMatchObject({ ok: false });
-    expect(await removeSource(db, r.source.id)).toBe("deleted");
+    expect(await removeSource(db, user, r.source.id)).toBe("deleted");
   });
 
   it("only disables built-in sources and explains bad links", async () => {
     server = await startServer({});
     const [builtin] = await db.select().from(sources).where(eq(sources.packKey, "world:bbc"));
-    expect(await removeSource(db, builtin.id)).toBe("disabled");
-    expect((await db.select().from(sources).where(eq(sources.id, builtin.id)))[0]?.enabled).toBe(false);
-    expect(await removeSource(db, 999999)).toBe("missing");
-    expect(await addSourceFromInput(db, `${server.url}/nothing`, "dev")).toMatchObject({ ok: false });
-    expect(await addSourceFromInput(db, "", "dev")).toMatchObject({ ok: false });
-    expect(await addSourceFromInput(db, server.url, "no-such-topic")).toMatchObject({ ok: false });
+    expect(await removeSource(db, user, builtin.id)).toBe("disabled");
+    const [override] = await db.select().from(userSources).where(and(eq(userSources.userId, user), eq(userSources.sourceId, builtin.id)));
+    expect(override?.enabled).toBe(false);
+    expect((await db.select().from(sources).where(eq(sources.id, builtin.id)))[0]?.enabled).toBe(true);
+    expect(await removeSource(db, user, 999999)).toBe("missing");
+    expect(await addSourceFromInput(db, user, `${server.url}/nothing`, "dev")).toMatchObject({ ok: false });
+    expect(await addSourceFromInput(db, user, "", "dev")).toMatchObject({ ok: false });
+    expect(await addSourceFromInput(db, user, server.url, "no-such-topic")).toMatchObject({ ok: false });
   });
 });
 
@@ -101,11 +107,11 @@ describe("syncPacks", () => {
 
 describe("digest", () => {
   it("builds an email with escaped headlines, links and a plain-text twin", async () => {
-    await db.update(topics).set({ enabled: true }).where(eq(topics.id, "world"));
+    await followTopic(db, user, "world");
     const now = Date.parse("2026-12-10T05:00:00Z");
     const feed: RawItem[] = [{ guid: "1", url: "https://n.test/1", title: 'Tom & Jerry <script>alert("x")</script> win big', publishedAt: now - 3_600_000, summary: "A summary." }];
     await ingestAll({ db, now, hostDelayMs: 0, fetcher: async (s) => ({ notModified: false, items: s.packKey === "world:bbc" ? feed : [] }) });
-    const d = await buildDigest(db, { now, tz: "Africa/Addis_Ababa", publicUrl: "https://ahun.example" });
+    const d = await buildDigest(db, user, { now, tz: "Africa/Addis_Ababa", publicUrl: "https://ahun.example" });
     expect(d.count).toBe(1);
     expect(d.subject).toMatch(/1 story for Thursday,? 10 December/);
     expect(d.html).toContain("Tom &amp; Jerry");
@@ -113,7 +119,8 @@ describe("digest", () => {
     expect(d.html).toContain("https://ahun.example/story/1");
     expect(d.text).toContain("1. Tom & Jerry");
     await resetDb(db);
-    const empty = await buildDigest(db, { now, tz: "UTC", publicUrl: "https://ahun.example" });
+    const other = await makeUser(db);
+    const empty = await buildDigest(db, other, { now, tz: "UTC", publicUrl: "https://ahun.example" });
     expect(empty.count).toBe(0);
     expect(empty.html).toContain("all caught up");
   });
@@ -126,7 +133,7 @@ describe("scheduler", () => {
       calls.push(`ingest:${t}`);
       return { skipped: false, sourcesTotal: 1, sourcesOk: 1, sourcesFailed: 0, newItems: 0, storiesCreated: 0, storiesMerged: 0, errors: [] };
     },
-    send: async () => {
+    send: async (_userId: string) => {
       calls.push("send");
       return sent ? { sent: true, count: 3 } : { sent: false, reason: "smtp down" };
     },
@@ -137,12 +144,12 @@ describe("scheduler", () => {
     calls.length = 0;
     process.env.AHUN_TZ = "UTC";
     process.env.SMTP_URL = "smtp://localhost:2525";
-    process.env.DIGEST_TO = "me@example.com";
     process.env.DIGEST_TIME = "07:30";
-    await db.update(topics).set({ enabled: true }).where(eq(topics.id, "world"));
+    await followTopic(db, user, "world");
+    await setUserSetting(db, user, USER_SETTING.digestTo, "me@example.com");
   });
   afterEach(async () => {
-    for (const k of ["AHUN_TZ", "SMTP_URL", "DIGEST_TO", "DIGEST_TIME"]) delete process.env[k];
+    for (const k of ["AHUN_TZ", "SMTP_URL", "DIGEST_TIME"]) delete process.env[k];
   });
 
   const at = (hhmm: string, day = "2026-12-10") => Date.parse(`${day}T${hhmm}:00Z`);
@@ -164,7 +171,7 @@ describe("scheduler", () => {
     expect(calls).not.toContain("send");
     await runDueTasks(db, at("07:31"), deps());
     expect(calls).toContain("send");
-    expect(await getSetting(db, SETTING.lastDigestDate)).toBe("2026-12-10");
+    expect(await getUserSetting(db, user, USER_SETTING.lastDigestDate)).toBe("2026-12-10");
     calls.length = 0;
     await runDueTasks(db, at("09:00"), deps());
     expect(calls).not.toContain("send");
@@ -182,7 +189,7 @@ describe("scheduler", () => {
     await runDueTasks(db, at("08:10"), failing);
     await runDueTasks(db, at("09:00"), failing);
     expect(calls.filter((c) => c === "send")).toHaveLength(3);
-    expect(await getSetting(db, SETTING.lastDigestDate)).toBe("2026-12-10");
+    expect(await getUserSetting(db, user, USER_SETTING.lastDigestDate)).toBe("2026-12-10");
   });
 
   it("does nothing for the digest when email is not configured", async () => {
@@ -195,7 +202,7 @@ describe("scheduler", () => {
 
 describe("pruneOld", () => {
   it("removes old stories but keeps saved ones", async () => {
-    await db.update(topics).set({ enabled: true }).where(eq(topics.id, "world"));
+    await followTopic(db, user, "world");
     const now = Date.parse("2026-12-10T12:00:00Z");
     const old = now - 20 * 86_400_000;
     // Items older than 14 days are skipped at ingest, so create the old stories through the 14-day window and age them.
@@ -215,8 +222,8 @@ describe("pruneOld", () => {
       }),
     });
     const [first] = (await db.select().from(stories));
-    await setSaved(db, first.id, true, now);
-    await patchState(db, first.id, { notes: "keep" }, now);
+    await setSaved(db, user, first.id, true, now);
+    await patchState(db, user, first.id, { notes: "keep" }, now);
     const result = await pruneOld(db, now, 14);
     expect(result.stories).toBe(1);
     expect((await db.select().from(stories)).map((s) => s.id)).toEqual([first.id]);
