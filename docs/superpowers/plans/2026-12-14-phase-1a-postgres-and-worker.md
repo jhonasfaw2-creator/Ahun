@@ -48,14 +48,14 @@
 **Interfaces:**
 - Produces: `cfg().databaseUrl: string` (replaces `cfg().dbPath`; keep `migrationsDir`, default `./drizzle`).
 
-- [ ] **Step 1: Write the failing tests** in `tests/misc.test.ts`:
+- [x] **Step 1: Write the failing tests** in `tests/misc.test.ts`:
   - `databaseUrl defaults to local Postgres`: with `AHUN_DATABASE_URL` unset, `cfg().databaseUrl === "postgres://ahun:ahun@localhost:5432/ahun"`.
   - `databaseUrl reads AHUN_DATABASE_URL`: set to `memory://` → `"memory://"`.
-- [ ] **Step 2:** `npx vitest run tests/misc.test.ts -t databaseUrl` → FAIL.
-- [ ] **Step 3:** Add `databaseUrl` to `cfg()` in `src/lib/env.ts`; remove `dbPath`. In `vitest.config.ts` replace `AHUN_DB_PATH: ":memory:"` with `AHUN_DATABASE_URL: "memory://"`.
-- [ ] **Step 4:** `docker-compose.yml`: add service `postgres` (`image: pgvector/pgvector:pg17`, env `POSTGRES_USER/PASSWORD/DB = ahun`, volume `pg-data:/var/lib/postgresql/data`, port `127.0.0.1:5432:5432`, healthcheck `pg_isready -U ahun`). Service `ahun` gets `AHUN_DATABASE_URL: postgres://ahun:ahun@postgres:5432/ahun` and `depends_on: postgres: condition: service_healthy`; drop the `ahun-data` volume and `AHUN_DB_PATH`. `.env.example`: replace `AHUN_DB_PATH` with `AHUN_DATABASE_URL` and a comment on `memory://`.
-- [ ] **Step 5:** `docker compose up -d postgres` then `docker compose exec postgres psql -U ahun -c "select 1"` → `1`. `npx vitest run tests/misc.test.ts -t databaseUrl` → PASS.
-- [ ] **Step 6:** Commit `chore(db): Postgres 17 + pgvector in Docker Compose`, push.
+- [x] **Step 2:** `npx vitest run tests/misc.test.ts -t databaseUrl` → FAIL.
+- [x] **Step 3:** Add `databaseUrl` to `cfg()` in `src/lib/env.ts`; remove `dbPath`. In `vitest.config.ts` replace `AHUN_DB_PATH: ":memory:"` with `AHUN_DATABASE_URL: "memory://"`.
+- [x] **Step 4:** `docker-compose.yml`: add service `postgres` (`image: pgvector/pgvector:pg17`, env `POSTGRES_USER/PASSWORD/DB = ahun`, volume `pg-data:/var/lib/postgresql/data`, port `127.0.0.1:5432:5432`, healthcheck `pg_isready -U ahun`). Service `ahun` gets `AHUN_DATABASE_URL: postgres://ahun:ahun@postgres:5432/ahun` and `depends_on: postgres: condition: service_healthy`; drop the `ahun-data` volume and `AHUN_DB_PATH`. `.env.example`: replace `AHUN_DB_PATH` with `AHUN_DATABASE_URL` and a comment on `memory://`.
+- [x] **Step 5:** `docker compose up -d postgres` then `docker compose exec postgres psql -U ahun -c "select 1"` → `1`. `npx vitest run tests/misc.test.ts -t databaseUrl` → PASS.
+- [x] **Step 6:** Commit `chore(db): Postgres 17 + pgvector in Docker Compose`, push.
 
 ### Task 2: Schema on Postgres, migrations, database client
 
@@ -75,17 +75,17 @@
   - `affected(result: unknown): number` — rows changed by `db.execute`, reading `rowCount` (node-postgres) or `affectedRows` (PGlite), else 0.
 - Produces (`tests/db.ts`): `testDb(): Promise<Db>` (one PGlite per test file, migrated, not seeded) and `resetDb(db: Db, opts?: { seed?: boolean }): Promise<void>` (`TRUNCATE` every table `RESTART IDENTITY CASCADE`, then `syncPacks` unless `seed === false`).
 
-- [ ] **Step 1: Write the failing tests** in `tests/db.test.ts`:
+- [x] **Step 1: Write the failing tests** in `tests/db.test.ts`:
   - `applies migrations with pgvector`: `testDb()`, then `select extname from pg_extension where extname = 'vector'` returns one row.
   - `round-trips millisecond timestamps`: insert a `stories` row with `firstAt = lastAt = 1_800_000_000_123`; read back equals `1_800_000_000_123` and `typeof` is `"number"`.
   - `booleans are booleans`: inserted `topics.enabled = true` reads back `true` (not `1`).
   - `reports an unreachable database clearly`: `migrateDb(openDb("postgres://ahun:secret@127.0.0.1:1/ahun"))` rejects with message matching `/^Cannot reach Postgres at 127\.0\.0\.1:1:/` and not containing `secret`.
-- [ ] **Step 2:** `npx vitest run tests/db.test.ts` → FAIL.
-- [ ] **Step 3:** Rewrite `src/db/schema.ts` with `pgTable`: same tables, columns and indexes as v1; `integer(..., { autoIncrement })` → `integer().generatedAlwaysAsIdentity()` (`serial` is fine too, pick one for all); booleans → `boolean`; real → `doublePrecision`; every time column → `bigint({ mode: "number" })`; text enums stay `text({ enum })`. Exported row types unchanged.
-- [ ] **Step 4:** `npx drizzle-kit generate` → `drizzle/0000_*.sql`. Add `drizzle/0001_vector.sql` via `npx drizzle-kit generate --custom --name vector` containing `CREATE EXTENSION IF NOT EXISTS vector;`. Rename so the extension runs first if your drizzle-kit orders by tag (check `drizzle/meta/_journal.json`).
-- [ ] **Step 5:** Implement `src/db/client.ts` per Interfaces; `npm i pg pg-boss @electric-sql/pglite && npm i -D @types/pg`. `scripts/migrate.ts`: `await createDb(cfg().databaseUrl)`, print `Database ready`, `await closeDb()`; on `DbUnreachableError` print its message and exit 1.
-- [ ] **Step 6:** `npx vitest run tests/db.test.ts` → PASS. `npm run db:migrate` against Docker → `Database ready`. Stop Postgres, run again → the one-line error, exit 1. Start it again.
-- [ ] **Step 7:** Commit `feat(db): Drizzle schema and client on Postgres (PGlite in tests)`, push. (Other tests are red until Tasks 3–6; that is expected inside this branch.)
+- [x] **Step 2:** `npx vitest run tests/db.test.ts` → FAIL.
+- [x] **Step 3:** Rewrite `src/db/schema.ts` with `pgTable`: same tables, columns and indexes as v1; `integer(..., { autoIncrement })` → `integer().generatedAlwaysAsIdentity()` (`serial` is fine too, pick one for all); booleans → `boolean`; real → `doublePrecision`; every time column → `bigint({ mode: "number" })`; text enums stay `text({ enum })`. Exported row types unchanged.
+- [x] **Step 4:** `npx drizzle-kit generate` → `drizzle/0000_*.sql`. Add `drizzle/0001_vector.sql` via `npx drizzle-kit generate --custom --name vector` containing `CREATE EXTENSION IF NOT EXISTS vector;`. Rename so the extension runs first if your drizzle-kit orders by tag (check `drizzle/meta/_journal.json`).
+- [x] **Step 5:** Implement `src/db/client.ts` per Interfaces; `npm i pg pg-boss @electric-sql/pglite && npm i -D @types/pg`. `scripts/migrate.ts`: `await createDb(cfg().databaseUrl)`, print `Database ready`, `await closeDb()`; on `DbUnreachableError` print its message and exit 1.
+- [x] **Step 6:** `npx vitest run tests/db.test.ts` → PASS. `npm run db:migrate` against Docker → `Database ready`. Stop Postgres, run again → the one-line error, exit 1. Start it again.
+- [x] **Step 7:** Commit `feat(db): Drizzle schema and client on Postgres (PGlite in tests)`, push. (Other tests are red until Tasks 3–6; that is expected inside this branch.)
 
 ### Task 3: Settings, locks, packs and sources on async Postgres
 
@@ -97,11 +97,11 @@
 - Produces (all `async`, same names and arguments as v1, returning `Promise<…>` of the v1 type): `getSetting`, `setSetting`, `getNumberSetting`, `acquireLock`, `releaseLock`, `isLocked`, `syncPacks`, and every exported function in `src/sources/service.ts` and `src/sources/opml.ts`.
 - Drizzle pg has no `.get()`/`.all()`/`.run()`: `.get()` → `(await q.limit(1))[0]`, `.all()` → `await q`, `.run()` → `await q`. Transactions: `await db.transaction(async (tx) => …)`. `acquireLock` uses `SELECT … FOR UPDATE` inside the transaction instead of SQLite's `behavior: "immediate"`.
 
-- [ ] **Step 1:** Port the tests in `tests/misc.test.ts` and `tests/discover.test.ts` that touch these modules: `beforeAll(async () => { db = await testDb() })`, `beforeEach(() => resetDb(db))`, `await` every call. Add `syncPacks disables catalog sources that left the catalog`: insert a source with `packKey "ethiopia:borkena"`, `builtin true`, `enabled true`; `await syncPacks(db)`; that row has `enabled === false` and still exists (user history kept). Sources the user added (`packKey null`) are untouched.
-- [ ] **Step 2:** `npx vitest run tests/misc.test.ts tests/discover.test.ts` → FAIL.
-- [ ] **Step 3:** Convert the modules. In `syncPacks`, after upserting, set `enabled = false` on rows where `builtin` and `packKey` not in the current catalog keys.
-- [ ] **Step 4:** Same vitest command → the ported tests PASS (scheduler tests may still fail until Task 4).
-- [ ] **Step 5:** Commit `refactor(db): async settings, locks, packs and sources on Postgres` (body: list converted modules; note the Borkena fix from phase 0), push.
+- [x] **Step 1:** Port the tests in `tests/misc.test.ts` and `tests/discover.test.ts` that touch these modules: `beforeAll(async () => { db = await testDb() })`, `beforeEach(() => resetDb(db))`, `await` every call. Add `syncPacks disables catalog sources that left the catalog`: insert a source with `packKey "ethiopia:borkena"`, `builtin true`, `enabled true`; `await syncPacks(db)`; that row has `enabled === false` and still exists (user history kept). Sources the user added (`packKey null`) are untouched.
+- [x] **Step 2:** `npx vitest run tests/misc.test.ts tests/discover.test.ts` → FAIL.
+- [x] **Step 3:** Convert the modules. In `syncPacks`, after upserting, set `enabled = false` on rows where `builtin` and `packKey` not in the current catalog keys.
+- [x] **Step 4:** Same vitest command → the ported tests PASS (scheduler tests may still fail until Task 4).
+- [x] **Step 5:** Commit `refactor(db): async settings, locks, packs and sources on Postgres` (body: list converted modules; note the Borkena fix from phase 0), push.
 
 ### Task 4: Ingest, clustering and pruning on async Postgres
 
@@ -114,11 +114,11 @@
 - `pruneOld`: `db.run(sql…)` → `affected(await db.execute(sql…))`; the SQL itself is standard and stays.
 - `kickIngest` is replaced in Task 7; until then keep it, now awaiting the async calls.
 
-- [ ] **Step 1:** Port `tests/ingest.test.ts`, `tests/cluster.test.ts` and the scheduler/digest tests in `tests/misc.test.ts` to `testDb`/`resetDb`/`await`. No assertion values change.
-- [ ] **Step 2:** `npx vitest run tests/ingest.test.ts tests/cluster.test.ts tests/misc.test.ts` → FAIL.
-- [ ] **Step 3:** Convert the modules. Story merges in `clusterItems` run inside one `db.transaction(async …)`, as in v1.
-- [ ] **Step 4:** Same command → PASS.
-- [ ] **Step 5:** Commit `refactor(ingest): async ingest, clustering, prune and digest on Postgres`, push.
+- [x] **Step 1:** Port `tests/ingest.test.ts`, `tests/cluster.test.ts` and the scheduler/digest tests in `tests/misc.test.ts` to `testDb`/`resetDb`/`await`. No assertion values change.
+- [x] **Step 2:** `npx vitest run tests/ingest.test.ts tests/cluster.test.ts tests/misc.test.ts` → FAIL.
+- [x] **Step 3:** Convert the modules. Story merges in `clusterItems` run inside one `db.transaction(async …)`, as in v1.
+- [x] **Step 4:** Same command → PASS.
+- [x] **Step 5:** Commit `refactor(ingest): async ingest, clustering, prune and digest on Postgres`, push.
 
 ### Task 5: Story queries, personal state and search
 
@@ -130,11 +130,11 @@
 - Produces: every export of `src/stories/queries.ts` and `src/stories/state.ts` with the v1 name and arguments, returning `Promise` of the v1 type.
 - Search: `lower(title || ' ' || summary) like …` → `(title || ' ' || summary) ilike ${pattern} escape '\'`; keep `likePattern` escaping of `%` `_` `\`.
 
-- [ ] **Step 1:** Port `tests/queries.test.ts` and `tests/creator.test.ts`. Add `search ignores case and matches Amharic`: stories titled "Nvidia unveils new chip" and "የኢትዮጵያ ብሔራዊ ባንክ አዲስ መመሪያ አወጣ"; `search(db, "nvidia")` returns the first; `search(db, "ብሔራዊ")` returns the second; `search(db, "50%")` returns nothing and does not throw.
-- [ ] **Step 2:** `npx vitest run tests/queries.test.ts tests/creator.test.ts` → FAIL.
-- [ ] **Step 3:** Convert the modules.
-- [ ] **Step 4:** Same command → PASS. Then `npm test` → every test file passes except ones touching pages or scripts (Task 6).
-- [ ] **Step 5:** Commit `refactor(stories): async queries, state and search (ILIKE) on Postgres`, push.
+- [x] **Step 1:** Port `tests/queries.test.ts` and `tests/creator.test.ts`. Add `search ignores case and matches Amharic`: stories titled "Nvidia unveils new chip" and "የኢትዮጵያ ብሔራዊ ባንክ አዲስ መመሪያ አወጣ"; `search(db, "nvidia")` returns the first; `search(db, "ብሔራዊ")` returns the second; `search(db, "50%")` returns nothing and does not throw.
+- [x] **Step 2:** `npx vitest run tests/queries.test.ts tests/creator.test.ts` → FAIL.
+- [x] **Step 3:** Convert the modules.
+- [x] **Step 4:** Same command → PASS. Then `npm test` → every test file passes except ones touching pages or scripts (Task 6).
+- [x] **Step 5:** Commit `refactor(stories): async queries, state and search (ILIKE) on Postgres`, push.
 
 ### Task 6: App, API routes and scripts on Postgres
 
@@ -146,11 +146,11 @@
 - Consumes: everything above. Server Components and actions `await` each data call.
 - Produces: `src/instrumentation.ts` `register()` runs `await migrateDb(getDb())` and `await syncPacks(getDb())` once at server start, before starting the worker; on `DbUnreachableError` it logs the one-line message and `process.exit(1)`.
 
-- [ ] **Step 1:** Port `tests/ui.test.ts`.
-- [ ] **Step 2:** Convert pages, actions, routes, scripts (`ingest`, `seed-demo`, `verify-sources`, `digest-preview`, `migrate`): `await` calls; scripts end with `await closeDb()`.
-- [ ] **Step 3:** `npm run typecheck` → 0 errors. `npm test` → all pass (v1 had 133 tests plus phase 0's 11; count must be ≥ 144 plus this plan's new tests).
-- [ ] **Step 4:** With Docker Postgres: `npm run db:migrate && npm run seed-demo && npm run dev`; curl `/`, `/topics`, `/sources`, `/saved`, `/search?q=a`, `/posted`, `/settings`, `/story/1` → 200 each.
-- [ ] **Step 5:** Commit `refactor(app): pages, actions and scripts on async Postgres`, push. Tick ROADMAP "Drizzle schema moved to Postgres" only after Task 8 (it includes the v1 import).
+- [x] **Step 1:** Port `tests/ui.test.ts`.
+- [x] **Step 2:** Convert pages, actions, routes, scripts (`ingest`, `seed-demo`, `verify-sources`, `digest-preview`, `migrate`): `await` calls; scripts end with `await closeDb()`.
+- [x] **Step 3:** `npm run typecheck` → 0 errors. `npm test` → all pass (v1 had 133 tests plus phase 0's 11; count must be ≥ 144 plus this plan's new tests).
+- [x] **Step 4:** With Docker Postgres: `npm run db:migrate && npm run seed-demo && npm run dev`; curl `/`, `/topics`, `/sources`, `/saved`, `/search?q=a`, `/posted`, `/settings`, `/story/1` → 200 each.
+- [x] **Step 5:** Commit `refactor(app): pages, actions and scripts on async Postgres`, push. Tick ROADMAP "Drizzle schema moved to Postgres" only after Task 8 (it includes the v1 import).
 
 ### Task 7: pg-boss worker
 
@@ -168,15 +168,15 @@
 - Decision recorded: clustering stays inside the ingest job, and digest and prune stay inside `tick`'s `runDueTasks` (already tested). Separate per-source fetch jobs come with tiered refresh in phase 2, which needs them per source anyway.
 - Not under PGlite: pg-boss needs a real server. `tests/worker.pg.test.ts` runs only when `AHUN_TEST_PG_URL` is set (`describe.skipIf(!process.env.AHUN_TEST_PG_URL)`).
 
-- [ ] **Step 1: Write the failing tests** in `tests/worker.pg.test.ts` (fresh schema per run: drop `pgboss` schema and `TRUNCATE` app tables in `beforeEach`):
+- [x] **Step 1: Write the failing tests** in `tests/worker.pg.test.ts` (fresh schema per run: drop `pgboss` schema and `TRUNCATE` app tables in `beforeEach`):
   - `ingest jobs run once per singleton key`: `enqueueIngest("a")` twice quickly → one job created (second `send` returns `null`).
   - `tick runs once across two workers`: start two workers on the same URL with a stubbed `runDueTasks` counter; send one `tick` job → counter is 1 after 5 s.
   - `stop is graceful`: a running handler finishes before `stop()` resolves.
-- [ ] **Step 2:** `AHUN_TEST_PG_URL=postgres://ahun:ahun@localhost:5432/ahun npx vitest run tests/worker.pg.test.ts` → FAIL. Without the variable → skipped.
-- [ ] **Step 3:** Implement `src/worker/boss.ts`; `src/worker/index.ts` → `await migrateDb`, `startWorker()`, graceful stop on SIGINT/SIGTERM then `closeDb()`; `instrumentation.ts` → `startWorker()` when `cfg().embedWorker`.
-- [ ] **Step 4:** Same command with the variable → PASS. `npm test` → all pass, `worker.pg` skipped.
-- [ ] **Step 5:** Manual: `npm run worker` → logs `worker started`; within a minute a tick runs an ingest (topics enabled). Press Refresh in the app → one `ahun.ingest` job in `pgboss.job`, stories update.
-- [ ] **Step 6:** Commit `feat(worker): background jobs on pg-boss`, push. Tick ROADMAP "Background worker on pg-boss", `npm run progress`, commit, push.
+- [x] **Step 2:** `AHUN_TEST_PG_URL=postgres://ahun:ahun@localhost:5432/ahun npx vitest run tests/worker.pg.test.ts` → FAIL. Without the variable → skipped.
+- [x] **Step 3:** Implement `src/worker/boss.ts`; `src/worker/index.ts` → `await migrateDb`, `startWorker()`, graceful stop on SIGINT/SIGTERM then `closeDb()`; `instrumentation.ts` → `startWorker()` when `cfg().embedWorker`.
+- [x] **Step 4:** Same command with the variable → PASS. `npm test` → all pass, `worker.pg` skipped.
+- [x] **Step 5:** Manual: `npm run worker` → logs `worker started`; within a minute a tick runs an ingest (topics enabled). Press Refresh in the app → one `ahun.ingest` job in `pgboss.job`, stories update.
+- [x] **Step 6:** Commit `feat(worker): background jobs on pg-boss`, push. Tick ROADMAP "Background worker on pg-boss", `npm run progress`, commit, push.
 
 ### Task 8: Import v1 SQLite data
 
@@ -188,22 +188,22 @@
 - Produces: `importV1(sqlitePath: string, db: Db): Promise<ImportReport>` with `interface ImportReport { topics: number; sources: number; stories: number; items: number; storyState: number; keywordRules: number; settings: number; ingestRuns: number }`.
 - Reads the SQLite file read-only with `better-sqlite3` (`select * from <table>`), maps 0/1 → booleans, keeps ids, inserts in order topics → sources → stories (with `lead_item_id` null) → items → `update stories set lead_item_id` → story_state → keyword_rules → settings → ingest_runs, all in one transaction (it first deletes the built-in `topics` and `sources` that `syncPacks` seeded, which is safe because no stories exist yet); then resets every identity sequence to `max(id)` (`select setval(pg_get_serial_sequence('<table>','id'), coalesce(max(id),1)) from <table>`). `locks` is not imported. After the transaction it runs `syncPacks(db)` so catalog changes since v1 apply. Throws `Target database already has data` if `stories` or user-added `sources` already has rows.
 
-- [ ] **Step 1: Write the failing tests** in `tests/import-v1.test.ts`: build a temp SQLite file from `tests/fixtures/v1-schema.sql` with 2 topics, 3 sources (one `pack_key` null), 2 stories, 4 items, 1 story_state (`saved_at` set, notes "ሰላም"), 1 keyword rule, 2 settings.
+- [x] **Step 1: Write the failing tests** in `tests/import-v1.test.ts`: build a temp SQLite file from `tests/fixtures/v1-schema.sql` with 2 topics, 3 sources (one `pack_key` null), 2 stories, 4 items, 1 story_state (`saved_at` set, notes "ሰላም"), 1 keyword rule, 2 settings.
   - `copies every row`: report counts equal the fixture counts; `stories[0].leadItemId` matches; story_state notes is `"ሰላም"`; `topics.enabled` is a boolean.
   - `new rows continue after imported ids`: after import, inserting a story gets `id` > the max imported id.
   - `imports into a freshly seeded database`: target created with `createDb(…)` (packs seeded) → import succeeds and v1 topic choices (`enabled`, `boost`) win.
   - `refuses a non-empty target`: second `importV1` into the same db rejects with `Target database already has data`; counts unchanged.
-- [ ] **Step 2:** `npx vitest run tests/import-v1.test.ts` → FAIL.
-- [ ] **Step 3:** Implement `importV1` and the script (`npm run import-v1 -- ./data/ahun.db`, prints the report as one line per table).
-- [ ] **Step 4:** Same command → PASS. Manual: fresh Docker database (`docker compose down -v postgres && docker compose up -d postgres && npm run db:migrate`), then `npm run import-v1 -- ./data/baseline.db` → report shows 1,559 items, 1,425 stories; the app shows the phase 0 stories.
-- [ ] **Step 5:** Commit `feat(db): import v1 SQLite data into Postgres`, push. Tick ROADMAP "Drizzle schema moved to Postgres, migration from v1 SQLite data", `npm run progress`, commit, push.
+- [x] **Step 2:** `npx vitest run tests/import-v1.test.ts` → FAIL.
+- [x] **Step 3:** Implement `importV1` and the script (`npm run import-v1 -- ./data/ahun.db`, prints the report as one line per table).
+- [x] **Step 4:** Same command → PASS. Manual: fresh Docker database (`docker compose down -v postgres && docker compose up -d postgres && npm run db:migrate`), then `npm run import-v1 -- ./data/baseline.db` → report shows 1,559 items, 1,425 stories; the app shows the phase 0 stories.
+- [x] **Step 5:** Commit `feat(db): import v1 SQLite data into Postgres`, push. Tick ROADMAP "Drizzle schema moved to Postgres, migration from v1 SQLite data", `npm run progress`, commit, push.
 
 ### Task 9: Compose services, docs and the phase 1A gate
 
 **Files:**
 - Modify: `docker-compose.yml` (add `worker` service: same image, `command: npm run worker`, `AHUN_EMBED_WORKER` off in `ahun`), `Dockerfile` (no `/data` volume needed), `README.md` (run with Docker Postgres), `docs/ARCHITECTURE.md` (sections 2, 3, 5: Postgres, pg-boss, PGlite tests), `docs/ROADMAP.md`
 
-- [ ] **Step 1:** `docker compose up -d --build` → `postgres`, `ahun`, `worker` all `healthy`/`running`; `curl -s -o /dev/null -w "%{http_code}" localhost:3000/` → `200`; `docker compose logs worker` shows a tick within 2 minutes.
-- [ ] **Step 2:** Update README and ARCHITECTURE: how to run (`docker compose up -d postgres`, `npm run db:migrate`, `npm run dev`), how tests run (PGlite, plus `AHUN_TEST_PG_URL` for worker tests), how to import v1.
-- [ ] **Step 3:** Full gate: `npm run typecheck` → 0 errors; `npm test` → all pass; `AHUN_TEST_PG_URL=… npx vitest run tests/worker.pg.test.ts` → pass. Tick ROADMAP "Postgres 17 + pgvector in Docker Compose for development" and "All v1 tests ported and passing on Postgres"; `npm run progress` → Phase 1 at 4 / 10.
+- [x] **Step 1:** `docker compose up -d --build` → `postgres`, `ahun`, `worker` all `healthy`/`running`; `curl -s -o /dev/null -w "%{http_code}" localhost:3000/` → `200`; `docker compose logs worker` shows a tick within 2 minutes.
+- [x] **Step 2:** Update README and ARCHITECTURE: how to run (`docker compose up -d postgres`, `npm run db:migrate`, `npm run dev`), how tests run (PGlite, plus `AHUN_TEST_PG_URL` for worker tests), how to import v1.
+- [x] **Step 3:** Full gate: `npm run typecheck` → 0 errors; `npm test` → all pass; `AHUN_TEST_PG_URL=… npx vitest run tests/worker.pg.test.ts` → pass. Tick ROADMAP "Postgres 17 + pgvector in Docker Compose for development" and "All v1 tests ported and passing on Postgres"; `npm run progress` → Phase 1 at 4 / 10.
 - [ ] **Step 4:** Commit `docs: run Ahun on Postgres with the pg-boss worker`, push. Open a pull request `Phase 1A: Postgres and background worker` into `main` (no Claude attribution in the body).

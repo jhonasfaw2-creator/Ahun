@@ -9,9 +9,9 @@ Progress bars are updated with `npm run progress` (added in phase 0).
 <!-- progress:start -->
 | Phase | Progress | Done |
 | --- | --- | --- |
-| **Overall** | `██░░░░░░░░░░░░░░░░░░` 9% | 8 / 87 |
+| **Overall** | `██░░░░░░░░░░░░░░░░░░` 11% | 10 / 87 |
 | 0 · Ground truth | `████████████████████` 100% | 6 / 6 |
-| 1 · Platform | `████░░░░░░░░░░░░░░░░` 20% | 2 / 10 |
+| 1 · Platform | `████████░░░░░░░░░░░░` 40% | 4 / 10 |
 | 2 · Global news engine | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
 | 3 · Reader | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
 | 4 · AI layer | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 9 |
@@ -38,7 +38,7 @@ Make sure what we have actually works before we build on it.
 
 From one reader on SQLite to many users on Postgres.
 
-- [ ] Postgres 17 + pgvector in Docker Compose for development
+- [x] Postgres 17 + pgvector in Docker Compose for development
 - [x] Drizzle schema moved to Postgres, migration from v1 SQLite data
 - [x] Background worker on pg-boss (fetch, cluster, digest, prune as jobs)
 - [ ] Accounts with Better Auth: email, Google
@@ -47,7 +47,7 @@ From one reader on SQLite to many users on Postgres.
 - [ ] Interface in English and Amharic (next-intl), language switch
 - [ ] `/api/v1` JSON API with auth, for the Telegram Mini App and future mobile app
 - [ ] Product event table (`events`) and helper to record events
-- [ ] All v1 tests ported and passing on Postgres
+- [x] All v1 tests ported and passing on Postgres
 
 ## Phase 2 · Global news engine
 
