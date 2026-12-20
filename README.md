@@ -32,21 +32,25 @@ Outlines work with no AI at all: Ahun builds them from the story text and your n
 
 ## Try it in two minutes
 
-You need Node.js 22.9 or newer.
+You need Node.js 22.9 or newer and Docker (for Postgres 17 with pgvector).
 
 ```bash
+docker compose up -d postgres
 npm install
+npm run db:migrate
 npm run dev
 ```
 
-Open <http://localhost:3000>, pick some topics, and wait about a minute for the first fetch.
+Open <http://localhost:3000>, pick some topics, and wait about a minute for the first fetch. The development database is on port 5433, so it does not clash with another local Postgres.
 
-To look around without a network, load made-up sample stories into a separate database:
+To look around without a network, load made-up sample stories:
 
 ```bash
-AHUN_DB_PATH=./data/demo.db npm run seed-demo
-AHUN_DB_PATH=./data/demo.db npm run dev
+npm run seed-demo
+npm run dev
 ```
+
+`seed-demo` writes to the database in `AHUN_DATABASE_URL`. Use a separate database name there if you want to keep the samples apart from real stories.
 
 ## Run it on your own server
 
@@ -57,19 +61,33 @@ cp .env.example .env        # set AHUN_PASSWORD, AHUN_TZ and AHUN_PUBLIC_URL at 
 docker compose up -d --build
 ```
 
-Open <http://localhost:3000>. Your database lives in the `ahun-data` volume. The refresh schedule and the morning digest run inside the same container.
+Open <http://localhost:3000>. Everything lives in Postgres, in the `pg-data` volume. Three services start: `postgres`, `ahun` (the web app) and `worker` (refresh, digest and prune jobs on pg-boss). The web app does not run jobs itself in this setup.
 
 ### Without Docker
 
+You need a Postgres 17 database with the `pgvector` extension. Set `AHUN_DATABASE_URL` to its address.
+
 ```bash
 npm ci
+npm run db:migrate
 npm run build
-npm start                   # web server and background refresh in one process
+npm start                   # web server and background worker in one process
 ```
 
-To run the refresh separately from the web server, set `AHUN_EMBED_WORKER=0` for the web process and start `npm run worker` next to it.
+To run the worker separately from the web server, set `AHUN_EMBED_WORKER=0` for the web process and start `npm run worker` next to it. Both processes can run at the same time: pg-boss keeps a job exclusive, so a refresh never runs twice.
 
 Put a reverse proxy with HTTPS (Caddy, nginx, Cloudflare Tunnel) in front of Ahun before you expose it to the internet, and set `AHUN_PASSWORD`. The password is the only thing between the internet and your reading list.
+
+## Upgrading from v1
+
+v1 kept everything in one SQLite file. To move that data into Postgres:
+
+```bash
+npm run db:migrate
+npm run import-v1 -- ./data/ahun.db
+```
+
+The script copies your topics, sources, stories, saved stories, notes, keywords, settings and refresh history. It keeps your choices and refuses to run when the target database already has stories. Import into an empty database.
 
 ## Configuration
 
@@ -77,12 +95,12 @@ Everything is optional. Copy `.env.example` to `.env` and edit it.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `AHUN_DB_PATH` | `./data/ahun.db` | Where the SQLite database lives. |
+| `AHUN_DATABASE_URL` | `postgres://ahun:ahun@localhost:5433/ahun` | Postgres connection string. `memory://` runs an in-process database (PGlite) for tests. |
 | `AHUN_PASSWORD` | empty | Requires a password to use Ahun. Leave empty only on a trusted local machine. |
 | `AHUN_SECRET` | derived from the password | Signs the login cookie. Generate with `openssl rand -hex 32`. |
 | `AHUN_TZ` | `UTC` | Your time zone, for "today" and the digest. Example: `Africa/Addis_Ababa`. |
 | `AHUN_INGEST_INTERVAL_MIN` | `30` | Minutes between refreshes. Minimum 5. |
-| `AHUN_EMBED_WORKER` | on in production | Run the scheduler inside the web process. |
+| `AHUN_EMBED_WORKER` | on | Run the background job worker inside the web process. Set to `0` when `npm run worker` runs as its own process. |
 | `DIGEST_TIME`, `DIGEST_TO` | `07:30`, empty | When and where to email the digest. You can also set these on the Settings page. |
 | `SMTP_URL`, `SMTP_FROM` | empty | Mail server for the digest, for example `smtps://user:app-password@smtp.gmail.com:465`. |
 | `AHUN_PUBLIC_URL` | `http://localhost:3000` | Used for links inside the digest email. |
@@ -95,18 +113,28 @@ Everything is optional. Copy `.env.example` to `.env` and edit it.
 | --- | --- |
 | `npm run verify-sources` | Fetches every built-in source once and lists which work. Run this first on a new machine. |
 | `npm run ingest` | Refreshes your feeds once from the terminal. |
+| `npm run worker` | Runs the background job worker on its own (tick every minute: refresh, digest, prune). |
 | `npm run digest:preview` | Writes `digest-preview.html` so you can see the email. |
 | `npm run seed-demo` | Loads made-up sample stories. |
 | `npm run db:migrate` | Creates or upgrades the database. This also happens on start. |
-| `npm test` | Runs the test suite. |
+| `npm run db:generate` | Generates a new migration from `src/db/schema.ts` after a schema change. |
+| `npm run import-v1 -- <file>` | Copies a v1 SQLite database into an empty Postgres database. |
+| `npm test` | Runs the test suite. Tests use an in-process Postgres (PGlite), so they need no Docker. |
+| `AHUN_TEST_PG_URL=... npx vitest run tests/worker.pg.test.ts` | Runs the pg-boss worker tests against a real Postgres server. `npm test` skips them. |
 | `npm run typecheck` | Checks the TypeScript. |
 
 ## Backups
 
-Your whole reading history, saved stories, notes and settings are one SQLite file. Back it up while Ahun is running with:
+Your whole reading history, saved stories, notes and settings live in Postgres. Back it up while Ahun is running with:
 
 ```bash
-sqlite3 data/ahun.db ".backup 'ahun-backup.db'"
+docker compose exec postgres pg_dump -U ahun ahun > ahun-backup.sql
+```
+
+To restore, load the file into an empty database:
+
+```bash
+docker compose exec -T postgres psql -U ahun ahun < ahun-backup.sql
 ```
 
 Export your sources any time from **Sources** as an OPML file.
@@ -114,8 +142,8 @@ Export your sources any time from **Sources** as an OPML file.
 ## Good to know
 
 - **The built-in feed addresses have not been checked against the live internet.** The environment this project was built in could not reach news sites. Run `npm run verify-sources` on your own machine. Any source that fails is listed, and you can fix its address in `src/packs/catalog.ts` or switch it off on the Sources page. Sources that keep failing pause themselves after eight checks and wait for you to resume them.
-- **Installs skip dependency scripts** (see `.npmrc`). The SQLite package ships ready-made binaries for Linux, macOS and Windows on x64 and arm64, so nothing is compiled and you need no C++ tools. On any other platform, run `npm rebuild better-sqlite3 --ignore-scripts=false`.
-- **SQLite by default, not Postgres.** It means nothing to install and one file to back up. The data layer uses Drizzle, so a later move to Postgres is a contained change. See `docs/ARCHITECTURE.md`.
+- **Installs skip dependency scripts** (see `.npmrc`). The SQLite package (used only to import v1 data) ships ready-made binaries for Linux, macOS and Windows on x64 and arm64, so nothing is compiled and you need no C++ tools. On any other platform, run `npm rebuild better-sqlite3 --ignore-scripts=false`.
+- **Postgres 17 with pgvector.** The app keeps everything in one database. Tests use an in-process Postgres (PGlite), so they need no Docker. See `docs/ARCHITECTURE.md`.
 - **Stories are cleaned up after 30 days**, except saved stories, posted stories and stories with notes.
 - **`npm audit` reports a few moderate issues** in `@esbuild-kit/*`, a development-only dependency of `drizzle-kit`. They are not part of the running app. They go away when `drizzle-kit` updates.
 - **Ahun links to the original articles.** It shows headlines and short summaries from each feed, never full articles.
@@ -126,13 +154,13 @@ Export your sources any time from **Sources** as an OPML file.
 ```
 src/app/        Pages, server actions, API routes
 src/components/ Interface pieces (spread line, story row, forms, navigation)
-src/db/         Schema and database client
+src/db/         Schema, database client and the v1 importer
 src/ingest/     Fetching, parsing, source discovery, the safe fetcher
 src/stories/    Clustering, ranking, queries, personal story state
 src/sources/    Adding sources, OPML
 src/creator/    Post outlines and the optional AI call
 src/digest/     Morning email
-src/worker/     Scheduler
+src/worker/     Background jobs on pg-boss
 src/packs/      Built-in topics and sources
 scripts/        Command-line tools
 tests/          Vitest suite
