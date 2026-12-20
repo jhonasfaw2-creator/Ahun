@@ -43,10 +43,10 @@
 - `tests/db.ts` truncates `events` in `resetDb`.
 
 **Steps:**
-- [ ] Write `tests/events.test.ts`: records an event with properties and time; defaults properties to `{}`; rejects an empty name; events are isolated per user and deleted with the user; completing onboarding and recording a new visit write their events.
-- [ ] Add the schema and generate `drizzle/0004_*.sql`; apply with `npm run db:migrate`.
-- [ ] Implement `src/events/record.ts`, wire the services and actions.
-- [ ] `npm run typecheck` and `npm test` pass. Tick ROADMAP, run `npm run progress`, update README bars, update ARCHITECTURE data model. Commit `feat(events): product event table and record helper`, push.
+- [x] Write `tests/events.test.ts`: records an event with properties and time; defaults properties to `{}`; rejects an empty name; events are isolated per user and deleted with the user; completing onboarding and recording a new visit write their events.
+- [x] Add the schema and generate `drizzle/0004_*.sql`; apply with `npm run db:migrate`.
+- [x] Implement `src/events/record.ts`, wire the services and actions.
+- [x] `npm run typecheck` and `npm test` pass. Tick ROADMAP, run `npm run progress`, update README bars, update ARCHITECTURE data model. Commit `feat(events): product event table and record helper`, push.
 
 ### Task 2: English and Amharic interface with next-intl
 

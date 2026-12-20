@@ -20,6 +20,7 @@ const TABLES = [
   "settings",
   "ingest_runs",
   "locks",
+  "events",
 ];
 
 /** One in-process Postgres (PGlite) per test file, migrated, not seeded. */

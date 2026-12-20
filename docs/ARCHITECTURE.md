@@ -48,7 +48,7 @@ One process serves the pages. A pg-boss worker runs the jobs: it ticks every min
 | Email | `nodemailer` | Any SMTP server. |
 | Validation | `zod` | Validates the AI reply before it reaches the interface. |
 | Auth | Better Auth (email and password, optional Google) | Owns users, sessions and accounts, and works with no external service. The Drizzle adapter stores everything in the same Postgres database. |
-| Tests | Vitest | 172 tests run on PGlite. 3 pg-boss worker tests run on a real Postgres when `AHUN_TEST_PG_URL` is set. Feeds are served from local fixture servers. |
+| Tests | Vitest | 178 tests run on PGlite. 3 pg-boss worker tests run on a real Postgres when `AHUN_TEST_PG_URL` is set. Feeds are served from local fixture servers. |
 
 ## 4. Phases
 
@@ -84,6 +84,7 @@ All times are UTC milliseconds. They are stored as Postgres `bigint` columns and
 | `settings` | System-wide key and value pairs: last ingest time, queue time, last prune date. |
 | `ingest_runs` | A short history of refreshes, shown in Settings. |
 | `locks` | Cross-process ingest lock, so two ingest runs never overlap. |
+| `events` | Product analytics: one row per reader action worth measuring (`name`, small JSON `properties`, `created_at`). Written by `src/events/record.ts`; never sent to a third party. |
 
 Shared news (`sources`, `items`, `stories`, `ingest_runs`) is global. Ingest is global too: it fetches an enabled, unpaused source when its topic is followed by at least one reader. Every personal data function takes `userId` as an explicit argument, so isolation is visible at the call site.
 

@@ -8,16 +8,16 @@ It also has a **creator mode** for people who post about the news: write your an
 
 ## Project status
 
-**15% complete** — 13 of 87 roadmap items.
+**16% complete** — 14 of 87 roadmap items.
 
 ```
-Overall     ███░░░░░░░░░░░░░░░░░  15%   13 / 87
+Overall     ███░░░░░░░░░░░░░░░░░  16%   14 / 87
 Phase 0     ████████████████████ 100%    6 / 6
-Phase 1     ██████████████░░░░░░  70%    7 / 10
-Phase 2–8   ░░░░░░░░░░░░░░░░░░░░   0%    0 / 71
+Phase 1     ████████████████░░░░  80%    8 / 10
+Phase 2–8   ░░░░░░░░░░░░░░░░░░░░   0%    0 / 70
 ```
 
-Phase 1 (Platform) is in progress: Postgres, the pg-boss worker, accounts, per-user data and onboarding are done. Next are the Amharic/English interface, `/api/v1` and the product event table. The full breakdown is in [docs/ROADMAP.md](docs/ROADMAP.md).
+Phase 1 (Platform) is in progress: Postgres, the pg-boss worker, accounts, per-user data and onboarding are done. Next are the Amharic/English interface and `/api/v1`. The full breakdown is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What you get
 

@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { keywordRules, stories, storyState, type StoryState } from "@/db/schema";
 import { SESSION_GAP_MS, USER_SETTING, getUserNumberSetting, setUserSetting } from "@/lib/settings";
+import { EVENT, recordEvent } from "@/events/record";
 
 type Patch = Partial<Pick<StoryState, "savedAt" | "readAt" | "dismissedAt" | "postedAt" | "notes" | "outline">>;
 
@@ -48,8 +49,12 @@ export async function recordVisit(db: Db, userId: string, now = Date.now()): Pro
   const last = await getUserNumberSetting(db, userId, USER_SETTING.lastVisitAt, 0);
   if (last === 0) {
     await setUserSetting(db, userId, USER_SETTING.lastVisitAt, String(now));
+    await recordEvent(db, userId, EVENT.appOpened, { newSession: true, returning: false }, now);
     return;
   }
-  if (now - last > SESSION_GAP_MS) await setUserSetting(db, userId, USER_SETTING.prevVisitAt, String(last));
+  if (now - last > SESSION_GAP_MS) {
+    await setUserSetting(db, userId, USER_SETTING.prevVisitAt, String(last));
+    await recordEvent(db, userId, EVENT.appOpened, { newSession: true, returning: true }, now);
+  }
   await setUserSetting(db, userId, USER_SETTING.lastVisitAt, String(now));
 }

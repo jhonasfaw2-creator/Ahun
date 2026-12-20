@@ -2,6 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { topics, users, userTopics } from "@/db/schema";
 import { COUNTRIES, LANGUAGES } from "@/lib/countries";
+import { EVENT, recordEvent } from "@/events/record";
 
 export async function getUser(db: Db, userId: string) {
   const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
@@ -36,6 +37,11 @@ export async function completeOnboarding(db: Db, userId: string, input: Onboardi
     for (const id of known) {
       await tx.insert(userTopics).values({ userId, topicId: id, enabled: true, boost: 1 }).onConflictDoNothing();
     }
+    await recordEvent(tx as unknown as Db, userId, EVENT.onboardingCompleted, {
+      country,
+      language: input.language,
+      topics: known.length,
+    });
   });
   return { ok: true, topics: known.length };
 }

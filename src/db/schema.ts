@@ -1,4 +1,4 @@
-import { bigint, boolean, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 const bool = (name: string) => boolean(name);
 /** UTC milliseconds. bigint because Date.now() does not fit in a 32-bit integer. */
@@ -294,6 +294,23 @@ export const locks = pgTable("locks", {
   owner: text("owner").notNull(),
 });
 
+export type EventProperties = Record<string, string | number | boolean | null>;
+
+/** Product analytics: one row per action worth measuring. Kept in our own database, never sent to a third party. */
+export const events = pgTable(
+  "events",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    properties: jsonb("properties").$type<EventProperties>().notNull().default({}),
+    createdAt: ms("created_at").notNull(),
+  },
+  (t) => [index("events_user_time_idx").on(t.userId, t.createdAt), index("events_name_time_idx").on(t.name, t.createdAt)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Topic = typeof topics.$inferSelect;
 export type UserTopic = typeof userTopics.$inferSelect;
@@ -303,3 +320,4 @@ export type Story = typeof stories.$inferSelect;
 export type Item = typeof items.$inferSelect;
 export type StoryState = typeof storyState.$inferSelect;
 export type KeywordRule = typeof keywordRules.$inferSelect;
+export type ProductEvent = typeof events.$inferSelect;

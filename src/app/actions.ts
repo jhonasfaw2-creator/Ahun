@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
+import { EVENT, recordEvent } from "@/events/record";
 import { getAuth } from "@/lib/auth";
 import { requireUser } from "@/lib/session";
 import { USER_SETTING, setUserSetting } from "@/lib/settings";
@@ -28,22 +29,26 @@ export interface Notice {
 
 export async function saveStoryAction(id: number, on: boolean): Promise<void> {
   const user = await requireUser();
-  await setSaved(getDb(), user.id, id, on);
+  const db = getDb();
+  if (await setSaved(db, user.id, id, on)) await recordEvent(db, user.id, EVENT.storySaved, { storyId: id, on });
 }
 
 export async function readStoryAction(id: number, on: boolean): Promise<void> {
   const user = await requireUser();
-  await setRead(getDb(), user.id, id, on);
+  const db = getDb();
+  if (await setRead(db, user.id, id, on)) await recordEvent(db, user.id, EVENT.storyRead, { storyId: id, on });
 }
 
 export async function hideStoryAction(id: number, on: boolean): Promise<void> {
   const user = await requireUser();
-  await setDismissed(getDb(), user.id, id, on);
+  const db = getDb();
+  if (await setDismissed(db, user.id, id, on)) await recordEvent(db, user.id, EVENT.storyHidden, { storyId: id, on });
 }
 
 export async function postedStoryAction(id: number, on: boolean): Promise<void> {
   const user = await requireUser();
-  await setPosted(getDb(), user.id, id, on);
+  const db = getDb();
+  if (await setPosted(db, user.id, id, on)) await recordEvent(db, user.id, EVENT.storyPosted, { storyId: id, on });
   revalidatePath("/posted");
 }
 
@@ -64,7 +69,8 @@ export async function makeOutlineAction(id: number): Promise<{ ok: true; outline
     items: detail.items.slice(0, 8).map((i) => ({ sourceName: i.source.name, title: i.title, url: i.url, summary: i.summary })),
   };
   const outline = await generateOutline(input);
-  await patchState(db, user.id, id, { outline: JSON.stringify(outline) });
+  if (!(await patchState(db, user.id, id, { outline: JSON.stringify(outline) }))) return { ok: false, error: "This story is no longer available." };
+  await recordEvent(db, user.id, EVENT.outlineCreated, { storyId: id, generatedBy: outline.generatedBy });
   return { ok: true, outline };
 }
 
@@ -121,8 +127,10 @@ export async function addSourceAction(_prev: Notice | undefined, formData: FormD
   const input = String(formData.get("link") ?? "").trim();
   const topic = String(formData.get("topic") ?? "");
   if (!input) return { ok: false, message: "Paste a link first. A website, a YouTube channel, a subreddit or a feed address all work." };
-  const result = await addSourceFromInput(getDb(), user.id, input, topic);
+  const db = getDb();
+  const result = await addSourceFromInput(db, user.id, input, topic);
   if (!result.ok) return { ok: false, message: result.error };
+  await recordEvent(db, user.id, EVENT.sourceAdded, { sourceId: result.source.id, topicId: result.source.topicId, kind: result.source.kind });
   refresh();
   const n = result.preview.count;
   return { ok: true, message: `Added ${result.source.name}. Found ${n} recent ${n === 1 ? "story" : "stories"}.` };
@@ -135,8 +143,12 @@ export async function importOpmlAction(_prev: Notice | undefined, formData: Form
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose an OPML file first." };
   if (file.size > 2_000_000) return { ok: false, message: "That file is larger than 2 MB. Split it into smaller OPML files." };
   try {
-    const result = await importOpml(getDb(), user.id, await file.text(), topic);
-    if (result.added) kickIngest("import", result.sourceIds);
+    const db = getDb();
+    const result = await importOpml(db, user.id, await file.text(), topic);
+    if (result.added) {
+      await recordEvent(db, user.id, EVENT.opmlImported, { added: result.added, skipped: result.skipped });
+      kickIngest("import", result.sourceIds);
+    }
     refresh();
     const skipped = result.skipped ? ` ${result.skipped} were already in your sources.` : "";
     return { ok: true, message: `Added ${result.added} ${result.added === 1 ? "source" : "sources"}.${skipped}` };
