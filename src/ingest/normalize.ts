@@ -14,6 +14,7 @@ export interface NewItemRow {
   commentsUrl: string | null;
   title: string;
   tokens: string;
+  language: string;
   summary: string;
   author: string | null;
   imageUrl: string | null;
@@ -47,6 +48,7 @@ export function toItemRow(raw: RawItem, source: Pick<Source, "id" | "topicId" | 
     commentsUrl: raw.commentsUrl && isHttpUrl(raw.commentsUrl) ? raw.commentsUrl : null,
     title,
     tokens: titleTokens(title).join(" "),
+    language: "und", // filled by assignItemLanguages during ingest
     summary,
     author: raw.author ? truncate(cleanTitle(raw.author), 80) : null,
     imageUrl: raw.imageUrl && isHttpUrl(raw.imageUrl) ? raw.imageUrl : null,

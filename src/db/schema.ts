@@ -218,6 +218,8 @@ export const items = pgTable(
     title: text("title").notNull(),
     /** Space separated title tokens; entity-like tokens are prefixed with ^. */
     tokens: text("tokens").notNull().default(""),
+    /** ISO 639-1 language detected from title and summary, or "und" when unsure. */
+    language: text("language").notNull().default("und"),
     summary: text("summary").notNull().default(""),
     author: text("author"),
     imageUrl: text("image_url"),

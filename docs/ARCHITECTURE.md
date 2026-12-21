@@ -80,7 +80,7 @@ All times are UTC milliseconds. They are stored as Postgres `bigint` columns and
 | `sources` | One row per feed: kind (`rss`, `youtube`, `hackernews`, `reddit`), country, type, weight, fetch health (`etag`, `lastOkAt`, `lastError`, `failureCount`, `pausedAt`) and `added_by` for custom sources. |
 | `user_sources` | Per-reader overrides for a source: `enabled` and `weight`. No row means the source default. |
 | `user_settings` | Per-reader key and value pairs: feed size, last visit, digest settings. |
-| `items` | One row per article or video, linked to its source and its story. |
+| `items` | One row per article or video, linked to its source and its story. `language` is the ISO 639-1 code detected from title and summary (or `und` when unsure). |
 | `stories` | One row per event: headline, summary, image, first and last publication time, number of outlets, coverage weight, top Hacker News points. |
 | `story_state` | One row per reader and story: saved, read, hidden, posted, notes, and the last generated outline as JSON. |
 | `keyword_rules` | One reader's words to hide or boost. |
@@ -118,6 +118,8 @@ Feeds are requested with `If-None-Match` and `If-Modified-Since`, so an unchange
 ### 6.2 Normalizing
 
 `toItemRow` cleans titles (HTML tags, entities, the " - Outlet name" suffix), builds a short summary, strips tracking parameters from the address to get a canonical URL, and skips items older than 14 days or with titles shorter than four characters. Future dates are clamped to now.
+
+Then `detectLanguage` (`src/lib/language.ts`) labels each new item from its title and summary with the bundled fastText LID model (`fasttext.wasm.js`, 176 languages, WebAssembly, no network). It stores an ISO 639-1 code, or `und` when the text has fewer than ten letters or the model's confidence is under 0.5. `npm run backfill:language` fills existing rows that still say `und` and never overwrites a detected language. The fastText model is CC-BY-SA 3.0 (Facebook Research); the JS/WASM wrapper is MIT.
 
 ### 6.3 Clustering
 
@@ -241,6 +243,7 @@ The outline lives in `src/creator/outline.ts`.
 | pg-boss, not Redis | Jobs live in the same Postgres database: one less service to run and back up. | Job volume outgrows Postgres, or a queue feature pg-boss lacks is needed. |
 | Worker inside the web process by default | One process to run for small installs. Docker Compose runs it as its own service instead. | You scale the web tier horizontally. Then run `npm run worker` once. |
 | Title-based clustering | Explainable, fast, free, offline. | Real-world misses show up. |
+| Item language via fastText LID in WASM | One bundled 917 KB model covers 176 languages including Amharic, under 1 ms per headline, no native dependency, no network, and far more accurate on short text than `franc`. | A language it labels badly becomes a filter; backfill reruns detection. |
 | Server Components and server actions, thin `/api/v1` JSON API | Pages and mutations need no separate API; the JSON endpoints reuse the same query layer for the Telegram Mini App and mobile apps. | A client needs write endpoints or token auth; add those deliberately. |
 | Better Auth accounts | Real multi-user isolation with email and optional Google sign-in, all in the same Postgres database. | A need for SSO or enterprise identity. |
 | Hand-written service worker | Small and fully understood. | You need background sync or push. |
@@ -250,7 +253,7 @@ The outline lives in `src/creator/outline.ts`.
 
 ## 11. Testing
 
-`npm test` runs 201 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, the query layer, accounts and sessions, per-user data isolation, onboarding, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout, product events, the English and Amharic catalogs, the `/api/v1` handlers, and the v1 importer.
+`npm test` runs 206 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, language detection and backfill, the query layer, accounts and sessions, per-user data isolation, onboarding, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout, product events, the English and Amharic catalogs, the `/api/v1` handlers, and the v1 importer.
 
 The pg-boss worker tests need a real Postgres server. `npm test` skips them. Run them with:
 

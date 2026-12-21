@@ -1,0 +1,1 @@
+ALTER TABLE "items" ADD COLUMN "language" text DEFAULT 'und' NOT NULL;

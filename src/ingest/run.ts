@@ -4,6 +4,7 @@ import { cfg } from "@/lib/env";
 import { ingestRuns, items, sources, userTopics, type Source } from "@/db/schema";
 import { fetchSource, type FetchedSource } from "@/ingest/fetchers";
 import { toItemRow, type NewItemRow } from "@/ingest/normalize";
+import { assignItemLanguages } from "@/ingest/language";
 import { describeError } from "@/ingest/safe-fetch";
 import { SETTING, acquireLock, isLocked, getNumberSetting, releaseLock, setSetting } from "@/lib/settings";
 import { hostOf } from "@/lib/text";
@@ -163,6 +164,7 @@ export async function ingestAll(opts: IngestOptions = {}): Promise<IngestResult>
           return;
         }
         const rows = fetched.items.map((raw) => toItemRow(raw, source, now)).filter((r): r is NewItemRow => r !== null);
+        await assignItemLanguages(rows);
         const stored = await storeItems(db, source, rows, now);
         allNew.push(...stored.newIds);
         stored.touchedStories.forEach((id) => touchedStories.add(id));

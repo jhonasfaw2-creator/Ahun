@@ -57,10 +57,10 @@ Country detection (second half of item 2) is deliberately not here: event countr
 - `scripts/seed-demo.ts`: demo items go through the same detection so the demo database has real languages.
 
 **Steps:**
-- [ ] Write `tests/language.test.ts`: English, Amharic, French and Arabic titles map to `en`, `am`, `fr`, `ar`; mixed Amharic/English picks the dominant language; empty, digits-only and one-word ambiguous inputs give `und`; ingest of an English and an Amharic fixture source stores both languages; backfill fills only `und` rows and does not touch existing detected values.
-- [ ] Install `fasttext.wasm.js`, add the column, generate `drizzle/0005_*.sql`, run `npm run db:migrate` against the dev database.
-- [ ] Implement the detector, wire ingest and seed-demo, add the backfill script and package script.
-- [ ] `npm run typecheck` and `npm test` pass. Update ARCHITECTURE §6.2, data model table and the engineering-decisions row. Commit `feat(language): detect item language during ingest`, push.
+- [x] Write `tests/language.test.ts`: English, Amharic, French and Arabic titles map to `en`, `am`, `fr`, `ar`; mixed Amharic/English picks the dominant language; empty, digits-only and one-word ambiguous inputs give `und`; ingest of an English and an Amharic fixture source stores both languages; backfill fills only `und` rows and does not touch existing detected values.
+- [x] Install `fasttext.wasm.js`, add the column, generate `drizzle/0005_*.sql`, run `npm run db:migrate` against the dev database.
+- [x] Implement the detector, wire ingest and seed-demo, add the backfill script and package script.
+- [x] `npm run typecheck` and `npm test` pass. Update ARCHITECTURE §6.2, data model table and the engineering-decisions row. Commit `feat(language): detect item language during ingest`, push.
 
 ---
 
