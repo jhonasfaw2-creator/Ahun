@@ -1,6 +1,7 @@
 import { closeDb } from "@/db/client";
 import { readyDb } from "@/db/ready";
 import { userTopics } from "@/db/schema";
+import { getLocalEmbedderOrNull } from "@/embeddings/local";
 import { ingestAll } from "@/ingest/run";
 import { resolveUserId } from "./user-arg";
 
@@ -19,7 +20,7 @@ try {
   }
 
   const started = Date.now();
-  const r = await ingestAll({ trigger: "cli" });
+  const r = await ingestAll({ trigger: "cli", embedder: await getLocalEmbedderOrNull() });
   if (r.skipped) {
     console.log("Another refresh is already running.");
   } else {

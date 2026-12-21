@@ -8,17 +8,17 @@ It also has a **creator mode** for people who post about the news: write your an
 
 ## Project status
 
-**20% complete** — 17 of 87 roadmap items.
+**21% complete** — 18 of 87 roadmap items.
 
 ```
-Overall     ████░░░░░░░░░░░░░░░░  20%   17 / 87
+Overall     ████░░░░░░░░░░░░░░░░  21%   18 / 87
 Phase 0     ████████████████████ 100%    6 / 6
 Phase 1     ████████████████████ 100%   10 / 10
-Phase 2     ██░░░░░░░░░░░░░░░░░░   8%    1 / 13
+Phase 2     ████░░░░░░░░░░░░░░░░   21%   3 / 13
 Phase 3–8   ░░░░░░░░░░░░░░░░░░░░   0%    0 / 58
 ```
 
-Phase 1 (Platform) is complete: Postgres, the pg-boss worker, accounts, per-user data, onboarding, product events, the English/Amharic interface and the `/api/v1` JSON API are done. Phase 2 (Global news engine) has started with item language detection and a benchmarked local multilingual embedding model; cross-language story grouping is next. The full breakdown is in [docs/ROADMAP.md](docs/ROADMAP.md).
+Phase 1 (Platform) is complete: Postgres, the pg-boss worker, accounts, per-user data, onboarding, product events, the English/Amharic interface and the `/api/v1` JSON API are done. Phase 2 (Global news engine) is now 3 items in: item language detection, multilingual embeddings with local ONNX model benchmarked and tuned, and cross-language story grouping with dual thresholds. Item 2's language half already done. The full breakdown is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What you get
 
@@ -76,6 +76,12 @@ npm run models:download
 ```
 
 After that it works offline. `npm run eval:embeddings` reproduces the model benchmark on the labelled headline pairs; `AHUN_EMBED_MODEL` and `AHUN_MODEL_CACHE` override the model id and cache directory.
+
+| Config key | Default | Description |
+|---|---|---|
+| `AHUN_EMBED_MODEL` | `Xenova/multilingual-e5-small` | Local ONNX embedding model for grouping. Chosen by `npm run eval:embeddings`. |
+| `AHUN_MODEL_CACHE` | `data/models` | Where model files are cached (gitignored). Fetched by `npm run models:download`. |
+| `AHUN_EMBED_WORKER` | `true` | When `false`, the local embedder is skipped entirely and grouping stays lexical-only; useful for environments where even CPU inference is too costly. |
 
 ## Run it on your own server
 

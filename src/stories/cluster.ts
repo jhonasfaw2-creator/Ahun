@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { items, sources, stories, storyState } from "@/db/schema";
+import { cosineSimilarity } from "@/embeddings/math";
 import { stripSourceSuffix } from "@/lib/text";
 
 // ---------------------------------------------------------------------------
@@ -65,13 +66,45 @@ export function similarity(a: string[], b: string[]): Similarity {
  *
  * Generic news words ("police arrest man after shooting in city") are not enough on their own,
  * so a match needs shared names/numbers/acronyms, or a very high overlap of ordinary words.
+ * When both items carry a title embedding, a high cosine similarity is also enough. Cross-language
+ * pairs use a lower threshold because translated headlines sit closer together than paraphrases.
  */
-export function isSameStory(a: { canonicalUrl: string; sig: Sig }, b: { canonicalUrl: string; sig: Sig }): boolean {
+export const EMBED_THRESHOLD_SAME = 0.95;
+export const EMBED_THRESHOLD_CROSS = 0.86;
+
+export interface MatchOptions {
+  /** Override the same-language cosine threshold. 1.01 turns the embedding rule off. */
+  sameThreshold?: number;
+  /** Override the cross-language cosine threshold. 1.01 turns it off. */
+  crossThreshold?: number;
+}
+
+export interface MatchItem {
+  canonicalUrl: string;
+  sig: Sig;
+  /** L2-normalized title embedding, when one has been stored. */
+  embedding?: ArrayLike<number> | null;
+  /** ISO 639-1 code, or "und" when the detector was unsure. */
+  language?: string;
+}
+
+/** A known language difference is the only case that gets the cross-language threshold. */
+function isCrossLanguage(a?: string, b?: string): boolean {
+  return !!a && !!b && a !== "und" && b !== "und" && a !== b;
+}
+
+export function isSameStory(a: MatchItem, b: MatchItem, opts: MatchOptions = {}): boolean {
   if (a.canonicalUrl === b.canonicalUrl) return true;
   const s = compareSigs(a.sig, b.sig);
   if (s.sharedEntities >= 2 && s.shared >= 2 && s.score >= 0.6) return true;
   if (s.sharedEntities >= 1 && s.shared >= 3 && s.score >= 0.5) return true;
   if (s.shared >= 4 && s.score >= 0.7) return true;
+  if (a.embedding && b.embedding) {
+    const threshold = isCrossLanguage(a.language, b.language)
+      ? (opts.crossThreshold ?? EMBED_THRESHOLD_CROSS)
+      : (opts.sameThreshold ?? EMBED_THRESHOLD_SAME);
+    if (cosineSimilarity(a.embedding, b.embedding) >= threshold) return true;
+  }
   return false;
 }
 
@@ -86,6 +119,8 @@ interface Member {
   storyId: number;
   canonicalUrl: string;
   sig: Sig;
+  embedding: number[] | null;
+  language: string;
   publishedAt: number;
 }
 
@@ -121,7 +156,7 @@ async function mergeState(db: Db, keep: number, drop: number, now: number): Prom
  * Assign freshly inserted items to stories: join an existing story when the headline or URL
  * matches, merge stories that turn out to be the same event, otherwise start a new story.
  */
-export async function clusterItems(db: Db, itemIds: number[], now = Date.now()): Promise<ClusterResult> {
+export async function clusterItems(db: Db, itemIds: number[], now = Date.now(), opts: MatchOptions = {}): Promise<ClusterResult> {
   const result: ClusterResult = { created: 0, merged: 0, touched: [] };
   if (!itemIds.length) return result;
   const touched = new Set<number>();
@@ -142,13 +177,29 @@ export async function clusterItems(db: Db, itemIds: number[], now = Date.now()):
       // Existing members of recent stories in this topic, indexed by token for fast lookup.
       const members: Member[] = (
         await tx
-          .select({ itemId: items.id, storyId: items.storyId, canonicalUrl: items.canonicalUrl, tokens: items.tokens, publishedAt: items.publishedAt })
+          .select({
+            itemId: items.id,
+            storyId: items.storyId,
+            canonicalUrl: items.canonicalUrl,
+            tokens: items.tokens,
+            embedding: items.embedding,
+            language: items.language,
+            publishedAt: items.publishedAt,
+          })
           .from(items)
           .where(and(eq(items.topicId, topicId), gte(items.publishedAt, oldest)))
           .orderBy(items.id)
       )
         .filter((r) => r.storyId !== null)
-        .map((r) => ({ itemId: r.itemId, storyId: r.storyId as number, canonicalUrl: r.canonicalUrl, sig: makeSig(r.tokens.split(" ").filter(Boolean)), publishedAt: r.publishedAt }));
+        .map((r) => ({
+          itemId: r.itemId,
+          storyId: r.storyId as number,
+          canonicalUrl: r.canonicalUrl,
+          sig: makeSig(r.tokens.split(" ").filter(Boolean)),
+          embedding: r.embedding,
+          language: r.language,
+          publishedAt: r.publishedAt,
+        }));
 
       const byToken = new Map<string, Member[]>();
       const byUrl = new Map<string, Member[]>();
@@ -159,14 +210,25 @@ export async function clusterItems(db: Db, itemIds: number[], now = Date.now()):
       members.forEach(add);
 
       for (const item of list) {
-        const probe = { canonicalUrl: item.canonicalUrl, sig: makeSig(item.tokens.split(" ").filter(Boolean)) };
+        const probe = {
+          canonicalUrl: item.canonicalUrl,
+          sig: makeSig(item.tokens.split(" ").filter(Boolean)),
+          embedding: item.embedding,
+          language: item.language,
+        };
         const candidates = new Set<Member>(byUrl.get(item.canonicalUrl) ?? []);
         for (const tok of probe.sig.map.keys()) for (const m of byToken.get(tok) ?? []) candidates.add(m);
+        // Embedded items also compare against every embedded member of the topic in the time window.
+        if (item.embedding) {
+          for (const m of members) {
+            if (m.embedding && Math.abs(m.publishedAt - item.publishedAt) <= WINDOW_MS) candidates.add(m);
+          }
+        }
 
         const matched = new Set<number>();
         for (const m of candidates) {
           if (Math.abs(m.publishedAt - item.publishedAt) > WINDOW_MS) continue;
-          if (isSameStory(probe, m)) matched.add(m.storyId);
+          if (isSameStory(probe, m, opts)) matched.add(m.storyId);
         }
 
         let target: number;
@@ -191,7 +253,15 @@ export async function clusterItems(db: Db, itemIds: number[], now = Date.now()):
         }
 
         await tx.update(items).set({ storyId: target }).where(eq(items.id, item.id));
-        const member: Member = { itemId: item.id, storyId: target, canonicalUrl: item.canonicalUrl, sig: probe.sig, publishedAt: item.publishedAt };
+        const member: Member = {
+          itemId: item.id,
+          storyId: target,
+          canonicalUrl: item.canonicalUrl,
+          sig: probe.sig,
+          embedding: item.embedding,
+          language: item.language,
+          publishedAt: item.publishedAt,
+        };
         members.push(member);
         add(member);
         touched.add(target);

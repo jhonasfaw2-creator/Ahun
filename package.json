@@ -23,8 +23,10 @@
     "test": "vitest run",
     "seed-demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts",
     "backfill:language": "tsx --env-file-if-exists=.env scripts/backfill-language.ts",
+    "backfill:embeddings": "tsx --env-file-if-exists=.env scripts/backfill-embeddings.ts",
     "progress": "tsx scripts/progress.ts",
     "eval:pairs": "tsx scripts/eval-pairs.ts",
+    "eval:grouping": "tsx --env-file-if-exists=.env scripts/eval-grouping.ts",
     "models:download": "tsx --env-file-if-exists=.env scripts/models-download.ts",
     "eval:embeddings": "tsx --env-file-if-exists=.env scripts/benchmark-embeddings.ts"
   },

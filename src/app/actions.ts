@@ -13,6 +13,7 @@ import { USER_SETTING, setUserSetting } from "@/lib/settings";
 import { completeOnboarding, setUserLanguage } from "@/lib/users";
 import { generateOutline, type Outline, type OutlineInput } from "@/creator/outline";
 import { sendDigest } from "@/digest/send";
+import { getLocalEmbedderOrNull } from "@/embeddings/local";
 import { kickIngest } from "@/ingest/run";
 import { importOpml } from "@/sources/opml";
 import { addSourceFromInput, removeSource, resumeSource, setSourceEnabled, setTopicBoost, setTopicEnabled } from "@/sources/service";
@@ -137,7 +138,7 @@ export async function addSourceAction(_prev: Notice | undefined, formData: FormD
   const t = await getTranslations("Actions");
   if (!input) return { ok: false, message: t("pasteLink") };
   const db = getDb();
-  const result = await addSourceFromInput(db, user.id, input, topic);
+  const result = await addSourceFromInput(db, user.id, input, topic, { embedder: await getLocalEmbedderOrNull() });
   if (!result.ok) {
     const reason = (code: string | undefined) => {
       if (code === "timeout") return t("fetchTimeout");

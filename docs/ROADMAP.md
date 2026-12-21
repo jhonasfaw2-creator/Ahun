@@ -9,10 +9,10 @@ Progress bars are updated with `npm run progress` (added in phase 0).
 <!-- progress:start -->
 | Phase | Progress | Done |
 | --- | --- | --- |
-| **Overall** | `████░░░░░░░░░░░░░░░░` 20% | 17 / 87 |
+| **Overall** | `████░░░░░░░░░░░░░░░░` 21% | 18 / 87 |
 | 0 · Ground truth | `████████████████████` 100% | 6 / 6 |
 | 1 · Platform | `████████████████████` 100% | 10 / 10 |
-| 2 · Global news engine | `██░░░░░░░░░░░░░░░░░░` 8% | 1 / 13 |
+| 2 · Global news engine | `███░░░░░░░░░░░░░░░░░` 15% | 2 / 13 |
 | 3 · Reader | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
 | 4 · AI layer | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 9 |
 | 5 · Habit | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 9 |
@@ -62,7 +62,7 @@ Everything happening in the world, within minutes.
 - [ ] Trend signals: Google Trends per country, Wikipedia most-read, YouTube trending, Reddit rising
 - [ ] Tiered refresh: breaking 2 min, normal 15 min, slow 60 min, adjusted by how often each source posts
 - [x] Multilingual embeddings: model chosen by benchmark on the phase 0 test set
-- [ ] Cross-language story grouping (words first pass + embeddings)
+- [x] Cross-language story grouping (words first pass + embeddings)
 - [ ] Rising detection: story velocity (new outlets per 10 minutes)
 - [ ] Ranking v2 with velocity, country and language, rules still public
 - [ ] Load test: 5,000 sources, ingest finishes inside its interval

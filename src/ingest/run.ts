@@ -2,6 +2,9 @@ import { and, eq, exists, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { getDb, MEMORY_URL, type Db } from "@/db/client";
 import { cfg } from "@/lib/env";
 import { ingestRuns, items, sources, userTopics, type Source } from "@/db/schema";
+import { embedItemIds } from "@/embeddings/backfill";
+import { getLocalEmbedderOrNull } from "@/embeddings/local";
+import type { Embedder } from "@/embeddings/types";
 import { fetchSource, type FetchedSource } from "@/ingest/fetchers";
 import { toItemRow, type NewItemRow } from "@/ingest/normalize";
 import { assignItemLanguages } from "@/ingest/language";
@@ -25,6 +28,11 @@ export interface IngestOptions {
   hostDelayMs?: number;
   /** Replaceable for tests. */
   fetcher?: (source: Source) => Promise<FetchedSource>;
+  /**
+   * Embed new titles and group semantically as well as lexically. Default null: tests and library
+   * callers never load a model implicitly. Production passes the local embedder.
+   */
+  embedder?: Embedder | null;
 }
 
 export interface IngestResult {
@@ -203,6 +211,16 @@ export async function ingestAll(opts: IngestOptions = {}): Promise<IngestResult>
     );
 
     result.newItems = allNew.length;
+    if (opts.embedder && allNew.length) {
+      try {
+        await embedItemIds(db, opts.embedder, allNew);
+      } catch (err) {
+        // Embeddings are an upgrade, not a requirement: keep the new items and group by headline.
+        console.warn(
+          `[ahun] could not embed ${allNew.length} new items, grouping by headline only: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
     const clustered = await clusterItems(db, allNew, now);
     result.storiesCreated = clustered.created;
     result.storiesMerged = clustered.merged;
@@ -243,7 +261,7 @@ export async function isIngesting(db: Db = getDb(), now = Date.now()): Promise<b
 export function kickIngest(trigger = "manual", sourceIds?: number[]): void {
   const run = async () => {
     if (cfg().databaseUrl === MEMORY_URL) {
-      await ingestAll({ trigger, sourceIds });
+      await ingestAll({ trigger, sourceIds, embedder: await getLocalEmbedderOrNull() });
       return;
     }
     await setSetting(getDb(), SETTING.ingestQueuedAt, String(Date.now()));

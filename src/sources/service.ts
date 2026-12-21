@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { sources, topics, userSources, userTopics, type Source } from "@/db/schema";
+import type { Embedder } from "@/embeddings/types";
 import { discoverSource, DiscoveryError, type Discovered } from "@/ingest/discover";
 import { ingestAll } from "@/ingest/run";
 import { FetchError } from "@/ingest/safe-fetch";
@@ -29,7 +30,13 @@ export type AddSourceResult =
     };
 
 /** Add a source from anything the user pastes, fetch it once, and turn its topic on for that user. */
-export async function addSourceFromInput(db: Db, userId: string, input: string, topicId: string): Promise<AddSourceResult> {
+export async function addSourceFromInput(
+  db: Db,
+  userId: string,
+  input: string,
+  topicId: string,
+  opts: { embedder?: Embedder | null } = {},
+): Promise<AddSourceResult> {
   const [topic] = await db.select().from(topics).where(eq(topics.id, topicId)).limit(1);
   if (!topic) return { ok: false, code: "topic", error: "Pick a topic for this source." };
 
@@ -69,7 +76,7 @@ export async function addSourceFromInput(db: Db, userId: string, input: string, 
     .values({ userId, sourceId: source.id, enabled: true })
     .onConflictDoUpdate({ target: [userSources.userId, userSources.sourceId], set: { enabled: true } });
   await followTopic(db, userId, topicId);
-  await ingestAll({ db, sourceIds: [source.id], trigger: "add-source" });
+  await ingestAll({ db, sourceIds: [source.id], trigger: "add-source", embedder: opts.embedder ?? null });
   const [fresh] = await db.select().from(sources).where(eq(sources.id, source.id)).limit(1);
   return { ok: true, source: fresh ?? source, preview: found.preview };
 }

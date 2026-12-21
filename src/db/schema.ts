@@ -1,4 +1,7 @@
-import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, vector } from "drizzle-orm/pg-core";
+
+/** Dimensions of the default grouping model (Xenova/multilingual-e5-small). */
+export const EMBED_DIM = 384;
 
 const bool = (name: string) => boolean(name);
 /** UTC milliseconds. bigint because Date.now() does not fit in a 32-bit integer. */
@@ -220,6 +223,8 @@ export const items = pgTable(
     tokens: text("tokens").notNull().default(""),
     /** ISO 639-1 language detected from title and summary, or "und" when unsure. */
     language: text("language").notNull().default("und"),
+    /** L2-normalized title embedding (pgvector), null until ingest or the backfill fills it. */
+    embedding: vector("embedding", { dimensions: EMBED_DIM }),
     summary: text("summary").notNull().default(""),
     author: text("author"),
     imageUrl: text("image_url"),

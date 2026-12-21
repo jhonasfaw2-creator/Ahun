@@ -1,6 +1,7 @@
 import { PgBoss } from "pg-boss";
 import { getDb, type Db } from "@/db/client";
 import { sendDigest } from "@/digest/send";
+import { getLocalEmbedderOrNull } from "@/embeddings/local";
 import { ingestAll } from "@/ingest/run";
 import { cfg } from "@/lib/env";
 import { runDueTasks } from "@/worker/scheduler";
@@ -72,12 +73,17 @@ export function defaultHandlers(db: Db = getDb()): WorkerHandlers {
   return {
     tick: () =>
       runDueTasks(db, Date.now(), {
-        ingest: (trigger) => ingestAll({ db, trigger }),
+        ingest: async (trigger) => ingestAll({ db, trigger, embedder: await getLocalEmbedderOrNull() }),
         send: (userId) => sendDigest(db, userId),
         log,
       }),
     ingest: async (job) => {
-      const r = await ingestAll({ db, trigger: job.trigger, sourceIds: job.sourceIds });
+      const r = await ingestAll({
+        db,
+        trigger: job.trigger,
+        sourceIds: job.sourceIds,
+        embedder: await getLocalEmbedderOrNull(),
+      });
       if (!r.skipped) log(`ingest (${job.trigger}): ${r.sourcesOk}/${r.sourcesTotal} sources ok, ${r.newItems} new items`);
     },
   };

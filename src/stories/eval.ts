@@ -1,7 +1,7 @@
 // Scores a story matcher on hand-labelled pairs of headlines (same event or not).
 // Phase 0 measures v1's word matcher; phase 2 plugs an embedding matcher into the same evaluatePairs.
 import { titleTokens } from "@/lib/text";
-import { isSameStory, makeSig } from "@/stories/cluster";
+import { isSameStory, makeSig, type MatchOptions } from "@/stories/cluster";
 
 export interface StoryPair {
   id?: string;
@@ -43,6 +43,26 @@ export interface PairScore {
 /** v1 grouping: headline words only. Distinct dummy URLs so only the titles decide. */
 export const titleMatcher: Matcher = (a, b) =>
   isSameStory({ canonicalUrl: "a", sig: makeSig(titleTokens(a)) }, { canonicalUrl: "b", sig: makeSig(titleTokens(b)) });
+
+/**
+ * The production rule for one labelled pair, with optional embeddings and language codes.
+ * Distinct dummy URLs so only the text decides.
+ */
+export function pairMatcher(
+  a: string,
+  b: string,
+  langA: string,
+  langB: string,
+  embeddingA?: ArrayLike<number> | null,
+  embeddingB?: ArrayLike<number> | null,
+  opts: MatchOptions = {},
+): boolean {
+  return isSameStory(
+    { canonicalUrl: "a", sig: makeSig(titleTokens(a)), embedding: embeddingA, language: langA },
+    { canonicalUrl: "b", sig: makeSig(titleTokens(b)), embedding: embeddingB, language: langB },
+    opts,
+  );
+}
 
 const ratio = (n: number, d: number) => (d > 0 ? n / d : 0);
 

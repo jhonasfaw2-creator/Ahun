@@ -141,3 +141,16 @@ export async function releaseLocalEmbedders(): Promise<void> {
     if (entry) await entry.dispose().catch(() => {});
   }
 }
+
+/**
+ * The production embedder, or null when the model cannot be loaded. Grouping then stays lexical
+ * instead of failing the whole ingest; the warning names the model but never logs story text.
+ */
+export async function getLocalEmbedderOrNull(): Promise<Embedder | null> {
+  try {
+    return await getLocalEmbedder();
+  } catch (err) {
+    console.warn(`[ahun] embeddings unavailable, grouping by headline only: ${messageOf(err)}`);
+    return null;
+  }
+}
