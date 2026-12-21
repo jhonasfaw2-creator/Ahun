@@ -4,6 +4,7 @@ import { titleTokens } from "@/lib/text";
 import { isSameStory, makeSig } from "@/stories/cluster";
 
 export interface StoryPair {
+  id?: string;
   a: string;
   b: string;
   /** ISO 639-1 language codes. */
@@ -11,6 +12,20 @@ export interface StoryPair {
   langB: string;
   same: boolean;
   note?: string;
+}
+
+export type LanguageBucket = [name: string, pairs: StoryPair[]];
+
+/** Slices shared by the evaluation scripts: overall, English, any Amharic, and cross-language. */
+export function languageBuckets(pairs: StoryPair[]): LanguageBucket[] {
+  const isAm = (p: StoryPair) => p.langA === "am" || p.langB === "am";
+  const isAmEn = (p: StoryPair) => (p.langA === "am" && p.langB === "en") || (p.langA === "en" && p.langB === "am");
+  return [
+    ["All", pairs],
+    ["English only", pairs.filter((p) => !isAm(p))],
+    ["Amharic involved", pairs.filter(isAm)],
+    ["Amharic ↔ English", pairs.filter(isAmEn)],
+  ];
 }
 
 export type Matcher = (a: string, b: string) => boolean;

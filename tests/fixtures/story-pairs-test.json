@@ -1,0 +1,1694 @@
+[
+  {
+    "id": "test-001",
+    "a": "Fresh strikes on Putin's Crimean Bridge halt rail traffic, Ukraine says",
+    "b": "Ukraine says fresh strikes on Crimean Bridge have fully cut transport",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Crimean Bridge strike"
+  },
+  {
+    "id": "test-002",
+    "a": "Fresh strikes on Putin's Crimean Bridge halt rail traffic, Ukraine says",
+    "b": "Ukraine stages new attack on Crimea bridge ahead of end-of-year ceasefires",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Crimean Bridge strike"
+  },
+  {
+    "id": "test-003",
+    "a": "Ukraine says fresh strikes on Crimean Bridge have fully cut transport",
+    "b": "Ukraine stages new attack on Crimea bridge ahead of end-of-year ceasefires",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Crimean Bridge strike"
+  },
+  {
+    "id": "test-004",
+    "a": "Tens of thousands of Hezbollah supporters stage mass protest in central Beirut",
+    "b": "Hezbollah supporters protest in Beirut amid stand-off with Lebanese government",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Beirut rally"
+  },
+  {
+    "id": "test-005",
+    "a": "Tens of thousands of Hezbollah supporters stage mass protest in central Beirut",
+    "b": "Hezbollah holds major rally in Beirut amid tensions with Lebanese government",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Beirut rally"
+  },
+  {
+    "id": "test-006",
+    "a": "Tens of thousands of Hezbollah supporters stage mass protest in central Beirut",
+    "b": "Hezbollah supporters set for show of force in major Beirut rally",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Beirut rally"
+  },
+  {
+    "id": "test-007",
+    "a": "Tens of thousands of Hezbollah supporters stage mass protest in central Beirut",
+    "b": "Hezbollah supporters stream into Beirut for anti-government protest",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Beirut rally"
+  },
+  {
+    "id": "test-008",
+    "a": "Tens of thousands of Hezbollah supporters stage mass protest in central Beirut",
+    "b": "Hezbollah supporters stream into Beirut in biggest anti-government protest in weeks",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Beirut rally"
+  },
+  {
+    "id": "test-009",
+    "a": "Hezbollah supporters protest in Beirut amid stand-off with Lebanese government",
+    "b": "Hezbollah holds major rally in Beirut amid tensions with Lebanese government",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Beirut rally"
+  },
+  {
+    "id": "test-010",
+    "a": "Hezbollah holds major rally in Beirut amid tensions with Lebanese government",
+    "b": "Hezbollah supporters stream into Beirut in biggest anti-government protest in weeks",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Beirut rally"
+  },
+  {
+    "id": "test-011",
+    "a": "Shots fired at Hezbollah supporters in Beirut, at least 1 killed",
+    "b": "Lebanon’s PM reacts after shooting death at Hezbollah protest",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same shooting at the Beirut protest"
+  },
+  {
+    "id": "test-012",
+    "a": "US braces for storm that could bring Christmas travel disruption",
+    "b": "Storm to cause 'problems with Christmas travel' in the US",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same US storm forecast"
+  },
+  {
+    "id": "test-013",
+    "a": "Thai police launch trafficking probe as 240 foreigners found on islands",
+    "b": "Police probe human trafficking after more than 120 migrants found on uninhabited Thai island",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Thai islands trafficking probe, numbers vary"
+  },
+  {
+    "id": "test-014",
+    "a": "What will happen to Epstein files after Congress overrides Trump veto?",
+    "b": "Epstein records bill becomes law as Congress overrides Trump’s veto",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Epstein records veto override"
+  },
+  {
+    "id": "test-015",
+    "a": "Watch: Moment Trump's last-minute veto of Epstein bill is read to House",
+    "b": "Epstein records bill becomes law as Congress overrides Trump’s veto",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Epstein records veto override"
+  },
+  {
+    "id": "test-016",
+    "a": "What will happen to Epstein files after Congress overrides Trump veto?",
+    "b": "Watch: Moment Trump's last-minute veto of Epstein bill is read to House",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Epstein records veto override"
+  },
+  {
+    "id": "test-017",
+    "a": "First Lady Melania Trump calls Republican's Epstein allegations 'lies'",
+    "b": "Melania Trump accuses Republican of 'baseless lies' over comments about her, Epstein files",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Melania Trump statement on Epstein allegations"
+  },
+  {
+    "id": "test-018",
+    "a": "Death toll rises to 19 in Ecuador floods linked to El Nino",
+    "b": "Ecuador's El Niño-related flood death toll more than doubles to 19",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Ecuador floods"
+  },
+  {
+    "id": "test-019",
+    "a": "Death toll rises to 19 in Ecuador floods linked to El Nino",
+    "b": "Ecuador searches for the missing after heavy rains turbocharged by El Niño unleash deadly flooding",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Ecuador floods"
+  },
+  {
+    "id": "test-020",
+    "a": "Ecuador's El Niño-related flood death toll more than doubles to 19",
+    "b": "Ecuador searches for the missing after heavy rains turbocharged by El Niño unleash deadly flooding",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Ecuador floods"
+  },
+  {
+    "id": "test-021",
+    "a": "US Senate confirms more than 100 Trump nominees before GOP loses majority",
+    "b": "US Senate confirms more than 100 Trump's executive branch nominees",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Senate confirmation batch"
+  },
+  {
+    "id": "test-022",
+    "a": "Emotional testimony and an apology: Inside Luigi Mangione’s sentencing",
+    "b": "Luigi Mangione sentenced to more than 35 years in prison in killing of UnitedHealthcare CEO",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Mangione sentencing"
+  },
+  {
+    "id": "test-023",
+    "a": "Watch: Why thousands of protesters have taken to streets of Tel Aviv",
+    "b": "Thousands gather for Israel's biggest protest yet since Prime Minister Eisenkot took office",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Tel Aviv anti-government protest"
+  },
+  {
+    "id": "test-024",
+    "a": "Thousands gather for Israel's biggest protest yet since Prime Minister Eisenkot took office",
+    "b": "Thousands protest in Tel Aviv in largest demonstration since Eisenkot took office",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Tel Aviv anti-government protest"
+  },
+  {
+    "id": "test-025",
+    "a": "Thousands protest in Tel Aviv in largest demonstration since Eisenkot took office",
+    "b": "Israel's prime minister condemns anti-government protest that turned violent",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Israel protest and PM response"
+  },
+  {
+    "id": "test-026",
+    "a": "Thousands gather for Israel's biggest protest yet since Prime Minister Eisenkot took office",
+    "b": "Israel PM decries 'violent witch hunt' against Arabs as anti-government unrest intensifies",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Israel protest and PM response"
+  },
+  {
+    "id": "test-027",
+    "a": "Israel's prime minister condemns anti-government protest that turned violent",
+    "b": "Israel PM decries 'violent witch hunt' against Arabs as anti-government unrest intensifies",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Israel protest and PM response"
+  },
+  {
+    "id": "test-028",
+    "a": "🔴 French authorities foiled attack targeting political figures and media outlets, interior minister says",
+    "b": "Foiled attack targeted political figures and media outlets, French interior minister Nuñez says",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same foiled French attack plot"
+  },
+  {
+    "id": "test-029",
+    "a": "Live: Macron to visit French peacekeepers in Lebanon as tensions rise",
+    "b": "Macron expected to visit French UN peacekeepers in Lebanon on Monday",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Macron Lebanon visit"
+  },
+  {
+    "id": "test-030",
+    "a": "Tanzania flood death toll rises to seven after heavy rains",
+    "b": "Heavy rains kill people in Tanzania’s largest city and force highway closure",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Tanzania floods, death tolls differ"
+  },
+  {
+    "id": "test-031",
+    "a": "Tanzania flood death toll rises to seven after heavy rains",
+    "b": "Tanzania: Dar es Salaam neighbourhoods submerged as flood death toll reaches five",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Tanzania floods, death tolls differ"
+  },
+  {
+    "id": "test-032",
+    "a": "Heavy rains kill people in Tanzania’s largest city and force highway closure",
+    "b": "Tanzania: Dar es Salaam neighbourhoods submerged as flood death toll reaches five",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Tanzania floods"
+  },
+  {
+    "id": "test-033",
+    "a": "Nigeria’s repeated power grid failures hit businesses and households",
+    "b": "Nigeria power grid collapses for second time in 24 hours",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Nigeria grid collapse"
+  },
+  {
+    "id": "test-034",
+    "a": "Local New York governments sue Trump over Lake Ontario name change",
+    "b": "Upstate New York governments sue Trump over renaming Lake Ontario",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Lake Ontario renaming lawsuit"
+  },
+  {
+    "id": "test-035",
+    "a": "Upstate New York governments sue Trump over renaming Lake Ontario",
+    "b": "Local governments in Upstate New York sue Trump over Lake Ontario name change",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Lake Ontario renaming lawsuit"
+  },
+  {
+    "id": "test-036",
+    "a": "Local New York governments sue Trump over Lake Ontario name change",
+    "b": "Local governments in Upstate New York sue Trump over Lake Ontario name change",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Lake Ontario renaming lawsuit"
+  },
+  {
+    "id": "test-037",
+    "a": "Indian mine blast death toll rises to 50 as rescue enters final phase",
+    "b": "India coal mine search crews encounter setback as death toll rises to 42",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same India mine disaster, death tolls differ"
+  },
+  {
+    "id": "test-038",
+    "a": "US moves to deport more than 4,400 Somali refugees",
+    "b": "Somali refugees without permanent residence can be deported, Rubio determines",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Somali refugee deportation decision"
+  },
+  {
+    "id": "test-039",
+    "a": "US moves to deport more than 4,400 Somali refugees",
+    "b": "US says thousands of Somali refugees could be deported",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Somali refugee deportation decision"
+  },
+  {
+    "id": "test-040",
+    "a": "Somali refugees without permanent residence can be deported, Rubio determines",
+    "b": "US says thousands of Somali refugees could be deported",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Somali refugee deportation decision"
+  },
+  {
+    "id": "test-041",
+    "a": "A son of Equatorial Guinea's president released from jail after repaying misused funds",
+    "b": "Equatorial Guinea president's son freed after repaying money for plane sale",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Equatorial Guinea presidents son release"
+  },
+  {
+    "id": "test-042",
+    "a": "A U.S. soldier was convicted of fraud over Maduro raid bets. Here's what to know",
+    "b": "U.S. soldier convicted of wire fraud in case involving Polymarket bets and Nicolás Maduro raid",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same US soldier Maduro bets fraud case"
+  },
+  {
+    "id": "test-043",
+    "a": "Congress approves sweeping overhaul of college sports, sending it to Trump",
+    "b": "U.S. Congress approves sweeping overhaul of college sports",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same college sports overhaul"
+  },
+  {
+    "id": "test-044",
+    "a": "Why Mahamid Arabs are fleeing Niger for Nigeria",
+    "b": "Niger: Expulsion of Mahamid Arabs leaves future uncertain for all",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Mahamid expulsion from Niger"
+  },
+  {
+    "id": "test-045",
+    "a": "Iran war live: Araghchi says Iranians will not kneel despite US sanctions",
+    "b": "Iran says it will not yield to US economic pressure",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Iran response to US sanctions"
+  },
+  {
+    "id": "test-046",
+    "a": "Violence and insecurity driving Ebola outbreak, WHO chief warns",
+    "b": "WHO chief arrives in eastern Congo to push for truce as violence hampers Ebola response",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same WHO Ebola mission in eastern Congo"
+  },
+  {
+    "id": "test-047",
+    "a": "Gaza: Heavy rains flood tents as aid groups warn of disease risk",
+    "b": "Gaza: Displaced families struggle to keep their belongings dry",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Gaza winter rains"
+  },
+  {
+    "id": "test-048",
+    "a": "Winter adds to hardships facing thousands of displaced Palestinian families",
+    "b": "Gaza: Heavy rains flood tents as aid groups warn of disease risk",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Gaza winter weather crisis"
+  },
+  {
+    "id": "test-049",
+    "a": "Russia behind Serbia's deadly factory blasts, US intelligence finds",
+    "b": "Serbia: Residents return to devastated homes after deadly factory blasts",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Serbia factory blasts aftermath and attribution"
+  },
+  {
+    "id": "test-050",
+    "a": "Haiti violence drives thousands from their homes as school becomes emergency shelter",
+    "b": "Pix of the Day: 18 December, 2026 - Thousands of Haitians flee for shelter",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Haiti displacement"
+  },
+  {
+    "id": "test-051",
+    "a": "UN approves conditions for drawdown of the nearly 50-year peacekeeping force in Lebanon",
+    "b": "What will the end of the UN mission in Lebanon mean?",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same UN Lebanon mission drawdown"
+  },
+  {
+    "id": "test-052",
+    "a": "Somalia denounces UAE's appointment of new envoy to Somaliland",
+    "b": "Territorial Integrity and Nullification Politics in Somalia’s Response to the UAE in Somaliland",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Somalia-UAE Somaliland envoy dispute"
+  },
+  {
+    "id": "test-053",
+    "a": "Ex-Philippine vice president accepts her removal from office, asks followers not to protest",
+    "b": "What Sara Duterte's ouster means for Philippine politics",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Philippine vice president removal"
+  },
+  {
+    "id": "test-054",
+    "a": "'Dunesday' helps smash US box office record with $465m weekend",
+    "b": "US fans enjoy 'Dunesday' as blockbuster films released on same day",
+    "langA": "en",
+    "langB": "en",
+    "same": true,
+    "note": "same Dunesday box office weekend"
+  },
+  {
+    "id": "test-055",
+    "a": "Tens of thousands of Hezbollah supporters stage mass protest in central Beirut",
+    "b": "Hezbollah chief Naim Qassem says 10,000 killed by Israel",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "shared Hezbollah, different event"
+  },
+  {
+    "id": "test-056",
+    "a": "US Senate confirms more than 100 Trump nominees before GOP loses majority",
+    "b": "US Senate fails to pass defence policy budget maybe breaking 65-year streak",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both US Senate, different votes"
+  },
+  {
+    "id": "test-057",
+    "a": "US Senate passes chip export controls amid Nvidia scandal",
+    "b": "US Senate confirms more than 100 Trump nominees before GOP loses majority",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both US Senate, different business"
+  },
+  {
+    "id": "test-058",
+    "a": "US Senate passes chip export controls amid Nvidia scandal",
+    "b": "US Senate fails to pass defence policy budget maybe breaking 65-year streak",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both US Senate, different business"
+  },
+  {
+    "id": "test-059",
+    "a": "Why is Christmas celebrated on Dec. 25?",
+    "b": "US braces for storm that could bring Christmas travel disruption",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Christmas, different stories"
+  },
+  {
+    "id": "test-060",
+    "a": "Ukraine says fresh strikes on Crimean Bridge have fully cut transport",
+    "b": "War in Ukraine: Russian drones have turned Kramatorsk into a kill zone",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Ukraine war, different events"
+  },
+  {
+    "id": "test-061",
+    "a": "Fresh strikes on Putin's Crimean Bridge halt rail traffic, Ukraine says",
+    "b": "From a secret location in Kyiv, this unit targets Russian drones before they hit Ukrainian cities",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Ukraine war drones, different events"
+  },
+  {
+    "id": "test-062",
+    "a": "Fresh strikes on Putin's Crimean Bridge halt rail traffic, Ukraine says",
+    "b": "Romania accuses Russia of drones attacks on commercial ships in Black Sea",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Russian drones, different countries"
+  },
+  {
+    "id": "test-063",
+    "a": "China warns Japan to 'stop crossing the line' on Taiwan",
+    "b": "State Department disputes China's account of Trump's Taiwan remarks at dinner with Xi",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both China diplomacy, different events"
+  },
+  {
+    "id": "test-064",
+    "a": "France holds teens on terror charges over suspected plot against hard-left",
+    "b": "🔴 French authorities foiled attack targeting political figures and media outlets, interior minister says",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "two separate French terror cases"
+  },
+  {
+    "id": "test-065",
+    "a": "Foiled attack targeted political figures and media outlets, French interior minister Nuñez says",
+    "b": "73,000 people rallied across France amid heavy police presence",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both France security, different events"
+  },
+  {
+    "id": "test-066",
+    "a": "Indian mine blast death toll rises to 50 as rescue enters final phase",
+    "b": "Drug-carrying drones leave India's Punjab gripped by fear and addiction",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both India, different stories"
+  },
+  {
+    "id": "test-067",
+    "a": "As Trump administration rhetoric against Cuba rises, how likely is the U.S. to invade?",
+    "b": "Cuba’s solar power drive gains momentum amid US oil blockade",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Cuba and US policies, different stories"
+  },
+  {
+    "id": "test-068",
+    "a": "OpenAI says it paused use of model after it began training ‘daughter’",
+    "b": "Chat GPT-6.3 Astra: Has AI killed privacy forever?",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both AI, different stories"
+  },
+  {
+    "id": "test-069",
+    "a": "Chat GPT-6.3 Astra: Has AI killed privacy forever?",
+    "b": "His stunning exam results sparked suspicions of AI cheating - then he was found dead",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both AI, different stories"
+  },
+  {
+    "id": "test-070",
+    "a": "Iran war live: Araghchi says Iranians will not kneel despite US sanctions",
+    "b": "Who is Iran’s new oil minister, Hamid Bovard?",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Iran, different stories"
+  },
+  {
+    "id": "test-071",
+    "a": "Iran says it will not yield to US economic pressure",
+    "b": "South Africa's MTN says its Iran unit obtain unauthorised US technology",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Iran and US, different stories"
+  },
+  {
+    "id": "test-072",
+    "a": "Saudi-led coalition releases video of Houthi missile interceptions",
+    "b": "Djibouti’s Commercial Gateway and the Houthis’ Procurement Networks",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Houthis, different stories"
+  },
+  {
+    "id": "test-073",
+    "a": "Jerusalem’s Latin Patriarch leads pre-Christmas Mass in Gaza amid war",
+    "b": "Egypt signs deal with US-backed Board of Peace to train Gaza police",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Gaza, different stories"
+  },
+  {
+    "id": "test-074",
+    "a": "Egypt signs deal with US-backed Board of Peace to train Gaza police",
+    "b": "Gaza: Heavy rains flood tents as aid groups warn of disease risk",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Gaza, different stories"
+  },
+  {
+    "id": "test-075",
+    "a": "Egypt signs deal with US-backed Board of Peace to train Gaza police",
+    "b": "Winter adds to hardships facing thousands of displaced Palestinian families",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Gaza, different stories"
+  },
+  {
+    "id": "test-076",
+    "a": "IMF unlocks 755 million dollars for DR Congo amid Ebola outbreak",
+    "b": "Violence and insecurity driving Ebola outbreak, WHO chief warns",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both DR Congo Ebola, different stories"
+  },
+  {
+    "id": "test-077",
+    "a": "IMF unlocks 755 million dollars for DR Congo amid Ebola outbreak",
+    "b": "WHO chief arrives in eastern Congo to push for truce as violence hampers Ebola response",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both DR Congo Ebola, different stories"
+  },
+  {
+    "id": "test-078",
+    "a": "Violence and insecurity driving Ebola outbreak, WHO chief warns",
+    "b": "Burundi dismisses rebel claims over drone attacks in eastern DR Congo",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both eastern DR Congo conflict, different stories"
+  },
+  {
+    "id": "test-079",
+    "a": "Rwanda set to sign migrant deal with 5 EU nations in January",
+    "b": "US moves to deport more than 4,400 Somali refugees",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both migration deals, different directions"
+  },
+  {
+    "id": "test-080",
+    "a": "23 members of Gambia's opposition arrested at rally",
+    "b": "Zambia opposition leader granted bail but remains behind bars",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both opposition arrests in Africa, different countries"
+  },
+  {
+    "id": "test-081",
+    "a": "23 members of Gambia's opposition arrested at rally",
+    "b": "Opposition condemns election violence ahead of Nigeria polls",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both opposition politics, different countries"
+  },
+  {
+    "id": "test-082",
+    "a": "Zambia opposition leader granted bail but remains behind bars",
+    "b": "Has Zambia's president gone from democratic darling to 'ruthless autocrat'?",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Zambia politics, different stories"
+  },
+  {
+    "id": "test-083",
+    "a": "Cameroon’s Constitutional Council invalidates Maurice Kamto’s candidacy",
+    "b": "Ivorian court annuls Tidjane Thiam’s election as PDCI-RDA leader",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "courts invalidating candidates in two countries"
+  },
+  {
+    "id": "test-084",
+    "a": "Somalia denounces UAE's appointment of new envoy to Somaliland",
+    "b": "US moves to deport more than 4,400 Somali refugees",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Somalia, different stories"
+  },
+  {
+    "id": "test-085",
+    "a": "Somalia denounces UAE's appointment of new envoy to Somaliland",
+    "b": "Egypt’s Warning and the Proxy Constraint in Somaliland and the wider Horn",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Somaliland diplomacy, different stories"
+  },
+  {
+    "id": "test-086",
+    "a": "Local New York governments sue Trump over Lake Ontario name change",
+    "b": "What to know about Trump Accounts — and their $1,000 gift",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Trump, different stories"
+  },
+  {
+    "id": "test-087",
+    "a": "Trump has never testified under oath about Jan. 6. His lawsuit against the BBC may change that",
+    "b": "First Lady Melania Trump calls Republican's Epstein allegations 'lies'",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Trump legal stories, different events"
+  },
+  {
+    "id": "test-088",
+    "a": "Trump has never testified under oath about Jan. 6. His lawsuit against the BBC may change that",
+    "b": "Watch: Moment Trump's last-minute veto of Epstein bill is read to House",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Trump and Congress, different events"
+  },
+  {
+    "id": "test-089",
+    "a": "Elizabeth Holmes seeks to overturn fraud conviction, alleges jury didn't see everything related to case",
+    "b": "A U.S. soldier was convicted of fraud over Maduro raid bets. Here's what to know",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both US fraud convictions, different cases"
+  },
+  {
+    "id": "test-090",
+    "a": "Elizabeth Holmes seeks to overturn fraud conviction, alleges jury didn't see everything related to case",
+    "b": "U.S. soldier convicted of wire fraud in case involving Polymarket bets and Nicolás Maduro raid",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both US fraud convictions, different cases"
+  },
+  {
+    "id": "test-091",
+    "a": "'No innocents': Women, children legitimate targets in Mexican cartel civil war, says assassin",
+    "b": "Canada-Brazil-Mexico partnership puts very different players on 1 team",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Mexico, different stories"
+  },
+  {
+    "id": "test-092",
+    "a": "Lula names close adviser Audo Faleiro as Brazil’s next foreign minister",
+    "b": "Water crisis in the Amazon tests Brazil's reliance on hydropower as data centers expand",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Brazil, different stories"
+  },
+  {
+    "id": "test-093",
+    "a": "Poland prepares for possible battle with Russia on NATO's eastern flank",
+    "b": "Neither at war nor at peace, NATO weighs security needs on eastern flank as new challenges loom",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both NATO eastern flank, different stories"
+  },
+  {
+    "id": "test-094",
+    "a": "Ethiopian Airlines to Start New Passenger Service to Nacala, Mozambique",
+    "b": "Ethiopian Airlines to Commence Scheduled Passenger Flights to Port Harcourt, Nigeria",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "same airline, two new routes"
+  },
+  {
+    "id": "test-095",
+    "a": "Foundation Stone Laid as EIH Signs MoU for $660m Ethiopia-Djibouti Petrolium Pipeline",
+    "b": "Austrian Company to Supply Machinery for MIDROC’s Gold Processing Plant",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopian investment, different deals"
+  },
+  {
+    "id": "test-096",
+    "a": "Authority Issues Directive Governing Collective Investment Schemes",
+    "b": "ECMA Grants Investment Bank License to Deloitte",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopian financial regulation, different decisions"
+  },
+  {
+    "id": "test-097",
+    "a": "Sudan 1-0 Ethiopia: The Walias Start AFCON 2027 Qualifying Campaign with Defeat",
+    "b": "Sudan, Ethiopia’s Western Frontier and Cairo’s Selective Doctrine of Non-Interference",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Sudan and Ethiopia, totally different stories"
+  },
+  {
+    "id": "test-098",
+    "a": "Regional Realignment under Eisenkot’s New Government and Ethiopia’s Strategic Significance in the Horn of Africa",
+    "b": "Thousands gather for Israel's biggest protest yet since Prime Minister Eisenkot took office",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Eisenkot, different stories"
+  },
+  {
+    "id": "test-099",
+    "a": "Inside Ethiopia’s Constitutional Amendment: What Was Amended, What Was Retained, and What It Means",
+    "b": "Mayor Adanech Abiebie Calls for Public Ownership in Implementing Constitutional Amendments",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopian constitutional amendment, different stories"
+  },
+  {
+    "id": "test-100",
+    "a": "Inside Ethiopia’s Constitutional Amendment: What Was Amended, What Was Retained, and What It Means",
+    "b": "Sidama Residents Say Constitutional Amendments Reflect Public Aspirations",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopian constitutional amendment, different stories"
+  },
+  {
+    "id": "test-101",
+    "a": "Ethiopia to Engage RSF-led Tasis on Captured Ethnic Tigrayan Fighters",
+    "b": "3,200 Former Combatants Complete Rehabilitation Training and Rejoin Communities in Tigray",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Tigrayan fighters, different stories"
+  },
+  {
+    "id": "test-102",
+    "a": "Ethiopia to Engage RSF-led Tasis on Captured Ethnic Tigrayan Fighters",
+    "b": "Tigray Caretaker Administration Making Progress in Restoring Government Institutions – Aregawi Berhe",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Tigray, different stories"
+  },
+  {
+    "id": "test-103",
+    "a": "Blaming the Silenced: Conformity and Innovation in Ethiopia’s Intellectual Life",
+    "b": "Questionable Sequencing: Intellectual Courage Beyond Conformity",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "two essays on conformity, different articles"
+  },
+  {
+    "id": "test-104",
+    "a": "Ethiopia Needs More Than Geopolitical Leverage",
+    "b": "Regional Realignment under Eisenkot’s New Government and Ethiopia’s Strategic Significance in the Horn of Africa",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopia geopolitics, different articles"
+  },
+  {
+    "id": "test-105",
+    "a": "Ethiopia and UK Explore Closer Parliamentary Cooperation, with Focus on Healthcare",
+    "b": "Ethiopia Explores Expanded Strawberry Exports to UK, European Markets",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopia-UK ties, different stories"
+  },
+  {
+    "id": "test-106",
+    "a": "Ethiopia Establishes National Technical Team to Strengthen Transboundary Water Diplomacy",
+    "b": "Ethiopia Says GERD and Watershed Development Benefit Downstream Countries",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopian water policy, different stories"
+  },
+  {
+    "id": "test-107",
+    "a": "Amhara Regional President Says Constitutional Amendment Addresses Longstanding Public Demands",
+    "b": "Mayor Adanech Abiebie Calls for Public Ownership in Implementing Constitutional Amendments",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "different regional reactions, not one event"
+  },
+  {
+    "id": "test-108",
+    "a": "Sidama Residents Say Constitutional Amendments Reflect Public Aspirations",
+    "b": "Mayor Adanech Abiebie Calls for Public Ownership in Implementing Constitutional Amendments",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "different regional reactions, not one event"
+  },
+  {
+    "id": "test-109",
+    "a": "Sidama Residents Say Constitutional Amendments Reflect Public Aspirations",
+    "b": "Amhara Regional President Says Constitutional Amendment Addresses Longstanding Public Demands",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "different regional reactions, not one event"
+  },
+  {
+    "id": "test-110",
+    "a": "Consumer groups 'blindsided' by government decision to delay scam obligations",
+    "b": "How to lock down your money in preparation for a cyber attack",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both scams/cyber safety, different stories"
+  },
+  {
+    "id": "test-111",
+    "a": "Couple banned after trying to hide their ownership of NDIS business",
+    "b": "Corruption watchdog investigates Sydney council over alleged fraud",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both NSW fraud probes, different cases"
+  },
+  {
+    "id": "test-112",
+    "a": "Man admits to killing woman who disappeared 24 years ago",
+    "b": "Toddler at centre of one of Australia's biggest cold cases is dead, coroner rules",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Australian cold cases, different cases"
+  },
+  {
+    "id": "test-113",
+    "a": "Man admits to killing woman who disappeared 24 years ago",
+    "b": "Woman fatally stabbed in Melbourne's west",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both homicide cases, different events"
+  },
+  {
+    "id": "test-114",
+    "a": "Man admits to killing woman who disappeared 24 years ago",
+    "b": "Ryan Bayldon-Lumsden acquitted of stepfather's murder",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both homicide cases, different events"
+  },
+  {
+    "id": "test-115",
+    "a": "Toddler at centre of one of Australia's biggest cold cases is dead, coroner rules",
+    "b": "Woman fatally stabbed in Melbourne's west",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Australia crime, different cases"
+  },
+  {
+    "id": "test-116",
+    "a": "Spinner joins growing Australian Test injury list",
+    "b": "Roosters captain Tedesco signs contract extension",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Australian sport, different stories"
+  },
+  {
+    "id": "test-117",
+    "a": "Doctors tell the BBC about the targeting of Sudanese hospitals by paramilitary fighters",
+    "b": "Drone strikes kill dozens in Sudan displacement camp, UN says",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Sudan war, different incidents"
+  },
+  {
+    "id": "test-118",
+    "a": "Sudan war still world's largest humanitarian crisis",
+    "b": "Drone strikes kill dozens in Sudan displacement camp, UN says",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Sudan war, different stories"
+  },
+  {
+    "id": "test-119",
+    "a": "Drone strikes kill dozens in Sudan displacement camp, UN says",
+    "b": "Military reinforcement arrives in Sudan's Gedaref after reported RSF drone strike",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Sudan RSF strikes, different reports"
+  },
+  {
+    "id": "test-120",
+    "a": "Ethiopia to Engage RSF-led Tasis on Captured Ethnic Tigrayan Fighters",
+    "b": "Military reinforcement arrives in Sudan's Gedaref after reported RSF drone strike",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Sudan RSF, different stories"
+  },
+  {
+    "id": "test-121",
+    "a": "Maldives says it has documents showing historic claim to Chagos Islands",
+    "b": "Mauritius and UK agree roadmap on Chagos Islands’ future",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Chagos, different stories"
+  },
+  {
+    "id": "test-122",
+    "a": "'I feel like a beggar' - the financial burden cancer patients face in Kenya",
+    "b": "Returning refugee doctor shocked by impact of aid cuts on Kenyan camp",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Kenyan health and aid, different stories"
+  },
+  {
+    "id": "test-123",
+    "a": "Young Africans hired to play video games for Chinese players",
+    "b": "Companies exploit lack of labor rights for remote workers in Pakistan",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both remote gaming/labour, different stories"
+  },
+  {
+    "id": "test-124",
+    "a": "Pacific oil pipeline will show the world Canada is open for business, energy minister tells BBC",
+    "b": "Could Carney's Putin condemnation have a global impact?",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Canadian energy/foreign policy, different stories"
+  },
+  {
+    "id": "test-125",
+    "a": "As Trump administration rhetoric against Cuba rises, how likely is the U.S. to invade?",
+    "b": "Pope welcomes Christmas initiatives of Cuba prisoner release and ceasefire in Ukraine",
+    "langA": "en",
+    "langB": "en",
+    "same": false,
+    "note": "both Cuba, different stories"
+  },
+  {
+    "id": "test-126",
+    "a": "ሚያዝያ ላይ ጠቅላይ ሚኒስትሩን ፕሬዝዳንት በሚያደርገው ሕገ መንግሥት ላይ የተደረጉ ቁልፍ ማሻሻያዎች የትኞቹ ናቸው?",
+    "b": "የሕገ መንግሥት ማሻሻያው ሕጋዊ ሒደትን የተከተለ ነው? የሕግ ባለሞያዎች እና ፖለቲከኞች ምን ይላሉ?",
+    "langA": "am",
+    "langB": "am",
+    "same": true,
+    "note": "same constitutional amendment package: key changes vs legal debate"
+  },
+  {
+    "id": "test-127",
+    "a": "ሚያዝያ ላይ ጠቅላይ ሚኒስትሩን ፕሬዝዳንት በሚያደርገው ሕገ መንግሥት ላይ የተደረጉ ቁልፍ ማሻሻያዎች የትኞቹ ናቸው?",
+    "b": "ፌደራል መንግሥት የክልሎችን ፖሊስ \"ብዛት፣ ትጥቅ እና ሥልጠና\" የመወሰን ሥልጣን በሕገ መንግሥት ማሻሻያው ተሰጠው",
+    "langA": "am",
+    "langB": "am",
+    "same": true,
+    "note": "same constitutional amendment package: overview vs police provision"
+  },
+  {
+    "id": "test-128",
+    "a": "ሚያዝያ ላይ ጠቅላይ ሚኒስትሩን ፕሬዝዳንት በሚያደርገው ሕገ መንግሥት ላይ የተደረጉ ቁልፍ ማሻሻያዎች የትኞቹ ናቸው?",
+    "b": "አንድ ምክር ቤት ብቻ ያለው ፓርላማ ፣ በፓርላማ የተመረጠ ፕሬዚደንትና ድብልቅ የምርጫ ሥርዓት– የ2026ቱ የኢትዮጵያ ህገ መንግሥታዊ ማሻሻያ",
+    "langA": "am",
+    "langB": "am",
+    "same": true,
+    "note": "same constitutional amendment package explained in two outlets"
+  },
+  {
+    "id": "test-129",
+    "a": "ፌደራል መንግሥት የክልሎችን ፖሊስ \"ብዛት፣ ትጥቅ እና ሥልጠና\" የመወሰን ሥልጣን በሕገ መንግሥት ማሻሻያው ተሰጠው",
+    "b": "የሕገ መንግሥት ማሻሻያው ሕጋዊ ሒደትን የተከተለ ነው? የሕግ ባለሞያዎች እና ፖለቲከኞች ምን ይላሉ?",
+    "langA": "am",
+    "langB": "am",
+    "same": true,
+    "note": "same amendment package: police provision vs legal debate"
+  },
+  {
+    "id": "test-130",
+    "a": "የሱዳን ጦር በኢትዮጵያ ድንበር አካባቢ ተጨማሪ ኃይሎችን አሠማራ",
+    "b": "የሱዳን እና ኢትዮጵያ ውጥረት የት ይደርሳል? የድንበር አካባቢውን የሚቆጣጠረውስ ማን ነው?",
+    "langA": "am",
+    "langB": "am",
+    "same": true,
+    "note": "same Sudan-Ethiopia border standoff: news vs explainer"
+  },
+  {
+    "id": "test-131",
+    "a": "የአማራ እና የትግራይ ክልል የወሰን ጥያቄ በተመለከተ (On State Border Change)",
+    "b": "አወዛጋቢው የክልል ድንበሮችና ማንነት ጉዳዮች ኮሚሽን ረቂቅ ህግ ሲፈተሽ (Video)",
+    "langA": "am",
+    "langB": "am",
+    "same": true,
+    "note": "same regional borders and identity commission debate"
+  },
+  {
+    "id": "test-132",
+    "a": "በጋምቤላ ክልል “ያልተፈቀደ ሰልፍ ማካሄድ” እና “በቡድን ተደራጅቶ መንቀሳቀስ” ተከለከለ",
+    "b": "የሱዳን ጦር በኢትዮጵያ ድንበር አካባቢ ተጨማሪ ኃይሎችን አሠማራ",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both Ethiopian security stories, different regions"
+  },
+  {
+    "id": "test-133",
+    "a": "ፌደራል መንግሥት የክልሎችን ፖሊስ \"ብዛት፣ ትጥቅ እና ሥልጠና\" የመወሰን ሥልጣን በሕገ መንግሥት ማሻሻያው ተሰጠው",
+    "b": "በኢትዮጵያ የሕገ መንግሥት “ማሻሻያ” ሂደት ላይ ከአማራ ማኅበራት ትብብር በአሜሪካ የተሰጠ የአቋም መግለጫ የሕዝብ ውክልናን እና የፖለቲካ ተሳትፎን ያላረጋገጠ ለውጥ የኢትዮጵያን ቀውስ አይፈታም!",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "same amendment debate, separate statements/events"
+  },
+  {
+    "id": "test-134",
+    "a": "የተሻሻለው ሕገ መንግሥት እኩልነትን የሚያጸና ትልቅ ስኬት ነው – የአዲስ አበባ ከተማ ነዋሪዎች",
+    "b": "የሕገ መንግሥት ማሻሻያው በሕዝብ ፈቃድ የተገኘ የጋራ ቃል ኪዳን ነው – የጅማ ከተማ ነዋሪዎች",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "different cities reacting, not one event"
+  },
+  {
+    "id": "test-135",
+    "a": "የሕገ መንግሥት ማሻሻያው በሕዝብ ፈቃድ የተገኘ የጋራ ቃል ኪዳን ነው – የጅማ ከተማ ነዋሪዎች",
+    "b": "ለሕገ መንግሥት ማሻሻያው ተፈፃሚነት የድርሻችንን እንወጣለን – የሻሸመኔ ከተማ ነዋሪዎች",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "different cities reacting, not one event"
+  },
+  {
+    "id": "test-136",
+    "a": "ለሕገ መንግሥት ማሻሻያው ተፈፃሚነት የድርሻችንን እንወጣለን – የሻሸመኔ ከተማ ነዋሪዎች",
+    "b": "የተሻሻለው ሕገ መንግሥት በምክክር የጋራ ችግርን መቅረፍ እንደሚቻል ያረጋገጠ ነው – የጎንደር ከተማ ነዋሪዎች",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "different cities reacting, not one event"
+  },
+  {
+    "id": "test-137",
+    "a": "የተሻሻለው ሕገ መንግሥት በምክክር የጋራ ችግርን መቅረፍ እንደሚቻል ያረጋገጠ ነው – የጎንደር ከተማ ነዋሪዎች",
+    "b": "የተሻሻለው ሕገ መንግሥት እኩልነትን የሚያጸና ትልቅ ስኬት ነው – የአዲስ አበባ ከተማ ነዋሪዎች",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "different cities reacting, not one event"
+  },
+  {
+    "id": "test-138",
+    "a": "ሕዝባዊ ተሳትፎን ያረጋገጠው የሕገ መንግሥት ማሻሻያ",
+    "b": "የተሻሻለው ሕገ መንግሥት እኩልነትን የሚያጸና ትልቅ ስኬት ነው – የአዲስ አበባ ከተማ ነዋሪዎች",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "amendment proclamation vs city residents reaction"
+  },
+  {
+    "id": "test-139",
+    "a": "ህወሓት እንዴት በፍጥነት ሊያፈገፍግ ቻለ? በቀጣይስ ምን ሊፈጠር ይችላል?",
+    "b": "ኪዳነ ኣመነ – እንደህዝብ አንድ ሆነናል ያስቸገረን የህወሓት አስተሳሰብ ነው",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both TPLF commentary, different articles"
+  },
+  {
+    "id": "test-140",
+    "a": "ህወሓት እንዴት በፍጥነት ሊያፈገፍግ ቻለ? በቀጣይስ ምን ሊፈጠር ይችላል?",
+    "b": "ኪዳነ አመነ – ለትግራይ ታላቅነት ሼምለስ ሆነን እንሰራለን",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both Tigray/TPLF commentary, different articles"
+  },
+  {
+    "id": "test-141",
+    "a": "ህወሓት እንዴት በፍጥነት ሊያፈገፍግ ቻለ? በቀጣይስ ምን ሊፈጠር ይችላል?",
+    "b": "የወልቃይት እና ሁመራ ተፈናቃዮችን የመመለስ ሥራ በፌደራል መንግሥት እንደሚመራ የትግራይ ባለአደራ አስተዳደር አስታወቀ",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both Tigray, different stories"
+  },
+  {
+    "id": "test-142",
+    "a": "የወልቃይት እና ሁመራ ተፈናቃዮችን የመመለስ ሥራ በፌደራል መንግሥት እንደሚመራ የትግራይ ባለአደራ አስተዳደር አስታወቀ",
+    "b": "የአማራ እና የትግራይ ክልል የወሰን ጥያቄ በተመለከተ (On State Border Change)",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both Welkait/Tigray border politics, different stories"
+  },
+  {
+    "id": "test-143",
+    "a": "የወልቃይት እና ሁመራ ተፈናቃዮችን የመመለስ ሥራ በፌደራል መንግሥት እንደሚመራ የትግራይ ባለአደራ አስተዳደር አስታወቀ",
+    "b": "ኤርትራ \"በሌሎች ኃይሎች ተማምና በጥፋት መንገድ የምትቀጥል ከሆነ ከባድ ውጤት እንደሚኖረው\" ጠ/ሚ ዐቢይ አስጠነቀቁ",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both Tigray/Eritrea region, different stories"
+  },
+  {
+    "id": "test-144",
+    "a": "ኤርትራ \"በሌሎች ኃይሎች ተማምና በጥፋት መንገድ የምትቀጥል ከሆነ ከባድ ውጤት እንደሚኖረው\" ጠ/ሚ ዐቢይ አስጠነቀቁ",
+    "b": "መኮንን ዘለለው – ኢሳት የትግራይ ህዝብ እንዲጠፋ ነው የሰራው (Video)u",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both Eritrea, different stories"
+  },
+  {
+    "id": "test-145",
+    "a": "ኤርትራ \"በሌሎች ኃይሎች ተማምና በጥፋት መንገድ የምትቀጥል ከሆነ ከባድ ውጤት እንደሚኖረው\" ጠ/ሚ ዐቢይ አስጠነቀቁ",
+    "b": "በአሜሪካ የመጀመሪያዋ ኢትዮ-ኤርትራዊት 'ሱፐርሂሮ'",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both Eritrea, different stories"
+  },
+  {
+    "id": "test-146",
+    "a": "በፍቅር አጋሮቻቸው የተገደሉት አራት የምሥራቅ አፍሪካ ሴት አትሌቶች",
+    "b": "ማንቼስተር ሲቲ ሃል ሲቲን አሸነፈ",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both sport, different stories"
+  },
+  {
+    "id": "test-147",
+    "a": "ማንቼስተር ሲቲ ሃል ሲቲን አሸነፈ",
+    "b": "ሊቨርፑል በሊጉ ወደ ድል ለመመለስ",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "two different football matches"
+  },
+  {
+    "id": "test-148",
+    "a": "በኢትዮጵያ ባለፉት ሁለት ወራት ብቻ 'ፖለቲካዊ ግጭቶች' ለምን ጨመሩ?",
+    "b": "በአላማጣ የተፈጸመው የከባድ መሣሪያ ድብደባ \"በጦር ወንጀልነት እንዲመረመር\" አምነስቲ ጠየቀ",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both Ethiopian conflict, different stories"
+  },
+  {
+    "id": "test-149",
+    "a": "ትብብሩ አዲስ አበባ ቢገባ ኖሮ \"የማያልቅ ጦርነት ነበር የሚፈጠረው\" - እስክንድር ነጋ",
+    "b": "ህወሓት እንዴት በፍጥነት ሊያፈገፍግ ቻለ? በቀጣይስ ምን ሊፈጠር ይችላል?",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both TPLF trajectory, different articles"
+  },
+  {
+    "id": "test-150",
+    "a": "የብልፅግና ወንጌል በኢትዮጵያ — የግል እምነትነት ወይስ የመንግስት ርዕዮተ ዓለም?",
+    "b": "የኢትዮጵያ ሰብአዊ ቀውስ ፡ ዓለም ለምን ዝም አለ?",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "two different Ethiopian opinion pieces"
+  },
+  {
+    "id": "test-151",
+    "a": "የበረከት ስምዖንና ታደሰ ካሳ መታሰር -ሕጋዊ ወይስ ፖለቲካዊ እርምጃ?",
+    "b": "የራያ ምሁራን ክርክር በራያ ጉዳዮች፣ ፍላጎቶችና መፍትሔ አቅጣጫዎች ላይ (Video)",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "different Tigray-related articles"
+  },
+  {
+    "id": "test-152",
+    "a": "በአስር ሺህዎች የሚቆጠሩ ሊባኖሳውያን ሄዝቦላህን ደግፈው ቤይሩት ውሰጥ ሰልፍ ወጡ",
+    "b": "የወልቃይት እና ሁመራ ተፈናቃዮችን የመመለስ ሥራ በፌደራል መንግሥት እንደሚመራ የትግራይ ባለአደራ አስተዳደር አስታወቀ",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "different regions and events"
+  },
+  {
+    "id": "test-153",
+    "a": "በአሜሪካ የመጀመሪያዋ ኢትዮ-ኤርትራዊት 'ሱፐርሂሮ'",
+    "b": "እስከ ግማሽ ሚሊዮን ብር የሚወጣባቸው ግዙፍ የሽምግልና አበባዎች ፡ የአበባ አብዮት ወይስ የባህል ለውጥ?",
+    "langA": "am",
+    "langB": "am",
+    "same": false,
+    "note": "both lifestyle/feature stories, different topics"
+  },
+  {
+    "id": "test-154",
+    "a": "በአስር ሺህዎች የሚቆጠሩ ሊባኖሳውያን ሄዝቦላህን ደግፈው ቤይሩት ውሰጥ ሰልፍ ወጡ",
+    "b": "Tens of thousands of Hezbollah supporters stage mass protest in central Beirut",
+    "langA": "am",
+    "langB": "en",
+    "same": true,
+    "note": "same Beirut rally in Amharic and English"
+  },
+  {
+    "id": "test-155",
+    "a": "በአስር ሺህዎች የሚቆጠሩ ሊባኖሳውያን ሄዝቦላህን ደግፈው ቤይሩት ውሰጥ ሰልፍ ወጡ",
+    "b": "Hezbollah holds major rally in Beirut amid tensions with Lebanese government",
+    "langA": "am",
+    "langB": "en",
+    "same": true,
+    "note": "same Beirut rally in Amharic and English"
+  },
+  {
+    "id": "test-156",
+    "a": "በአስር ሺህዎች የሚቆጠሩ ሊባኖሳውያን ሄዝቦላህን ደግፈው ቤይሩት ውሰጥ ሰልፍ ወጡ",
+    "b": "Hezbollah supporters stream into Beirut for anti-government protest",
+    "langA": "am",
+    "langB": "en",
+    "same": true,
+    "note": "same Beirut rally in Amharic and English"
+  },
+  {
+    "id": "test-157",
+    "a": "በአስር ሺህዎች የሚቆጠሩ ሊባኖሳውያን ሄዝቦላህን ደግፈው ቤይሩት ውሰጥ ሰልፍ ወጡ",
+    "b": "Hezbollah supporters stream into Beirut in biggest anti-government protest in weeks",
+    "langA": "am",
+    "langB": "en",
+    "same": true,
+    "note": "same Beirut rally in Amharic and English"
+  },
+  {
+    "id": "test-158",
+    "a": "በትግራይ ክልል የተሃድሶ ስልጠና የወሰዱ 3 ሺህ 200 የቀድሞ ታጣቂዎች ወደ ማህበረሰቡ ተቀላቀሉ",
+    "b": "3,200 Former Combatants Complete Rehabilitation Training and Rejoin Communities in Tigray",
+    "langA": "am",
+    "langB": "en",
+    "same": true,
+    "note": "same Tigray ex-combatant rehabilitation in Amharic and English"
+  },
+  {
+    "id": "test-159",
+    "a": "ታላቁ የኢትዮጵያ ህዳሴ ግድብ ለኢትዮጵያ ብቻ ሳይሆን ለሌሎች ሀገራትም ትልቅ ጠቀሜታ አለው – ሀብታሙ ኢተፋ (ዶ/ር)",
+    "b": "Ethiopia Says GERD and Watershed Development Benefit Downstream Countries",
+    "langA": "am",
+    "langB": "en",
+    "same": true,
+    "note": "same GERD statement in Amharic and English"
+  },
+  {
+    "id": "test-160",
+    "a": "የተሻሻለው ሕገ መንግሥት እኩልነትን የሚያጸና ትልቅ ስኬት ነው – የአዲስ አበባ ከተማ ነዋሪዎች",
+    "b": "Mayor Adanech Abiebie Calls for Public Ownership in Implementing Constitutional Amendments",
+    "langA": "am",
+    "langB": "en",
+    "same": true,
+    "note": "same Addis Ababa constitution reaction in Amharic and English"
+  },
+  {
+    "id": "test-161",
+    "a": "ሚያዝያ ላይ ጠቅላይ ሚኒስትሩን ፕሬዝዳንት በሚያደርገው ሕገ መንግሥት ላይ የተደረጉ ቁልፍ ማሻሻያዎች የትኞቹ ናቸው?",
+    "b": "Inside Ethiopia’s Constitutional Amendment: What Was Amended, What Was Retained, and What It Means",
+    "langA": "am",
+    "langB": "en",
+    "same": true,
+    "note": "same constitutional amendment explainer in Amharic and English"
+  },
+  {
+    "id": "test-162",
+    "a": "ፌደራል መንግሥት የክልሎችን ፖሊስ \"ብዛት፣ ትጥቅ እና ሥልጠና\" የመወሰን ሥልጣን በሕገ መንግሥት ማሻሻያው ተሰጠው",
+    "b": "Inside Ethiopia’s Constitutional Amendment: What Was Amended, What Was Retained, and What It Means",
+    "langA": "am",
+    "langB": "en",
+    "same": true,
+    "note": "same amendment process coverage in Amharic and English"
+  },
+  {
+    "id": "test-163",
+    "a": "የሱዳን ጦር በኢትዮጵያ ድንበር አካባቢ ተጨማሪ ኃይሎችን አሠማራ",
+    "b": "Sudan, Ethiopia’s Western Frontier and Cairo’s Selective Doctrine of Non-Interference",
+    "langA": "am",
+    "langB": "en",
+    "same": true,
+    "note": "same Sudan-Ethiopia border standoff in Amharic and English"
+  },
+  {
+    "id": "test-164",
+    "a": "በአስር ሺህዎች የሚቆጠሩ ሊባኖሳውያን ሄዝቦላህን ደግፈው ቤይሩት ውሰጥ ሰልፍ ወጡ",
+    "b": "Hezbollah chief Naim Qassem says 10,000 killed by Israel",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "shared Hezbollah and 10,000, different events"
+  },
+  {
+    "id": "test-165",
+    "a": "በአስር ሺህዎች የሚቆጠሩ ሊባኖሳውያን ሄዝቦላህን ደግፈው ቤይሩት ውሰጥ ሰልፍ ወጡ",
+    "b": "What will the end of the UN mission in Lebanon mean?",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Lebanon, different events"
+  },
+  {
+    "id": "test-166",
+    "a": "የሱዳን ጦር በኢትዮጵያ ድንበር አካባቢ ተጨማሪ ኃይሎችን አሠማራ",
+    "b": "Doctors tell the BBC about the targeting of Sudanese hospitals by paramilitary fighters",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Sudan, one is army deployment on Ethiopia border"
+  },
+  {
+    "id": "test-167",
+    "a": "የሱዳን ጦር በኢትዮጵያ ድንበር አካባቢ ተጨማሪ ኃይሎችን አሠማራ",
+    "b": "Drone strikes kill dozens in Sudan displacement camp, UN says",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Sudan, different events"
+  },
+  {
+    "id": "test-168",
+    "a": "ህወሓት እንዴት በፍጥነት ሊያፈገፍግ ቻለ? በቀጣይስ ምን ሊፈጠር ይችላል?",
+    "b": "Ethiopia to Engage RSF-led Tasis on Captured Ethnic Tigrayan Fighters",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "shared Tigray/TPLF, different stories"
+  },
+  {
+    "id": "test-169",
+    "a": "የወልቃይት እና ሁመራ ተፈናቃዮችን የመመለስ ሥራ በፌደራል መንግሥት እንደሚመራ የትግራይ ባለአደራ አስተዳደር አስታወቀ",
+    "b": "Tigray Caretaker Administration Making Progress in Restoring Government Institutions – Aregawi Berhe",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "same caretaker administration, different stories"
+  },
+  {
+    "id": "test-170",
+    "a": "የወልቃይት እና ሁመራ ተፈናቃዮችን የመመለስ ሥራ በፌደራል መንግሥት እንደሚመራ የትግራይ ባለአደራ አስተዳደር አስታወቀ",
+    "b": "Ethiopia to Engage RSF-led Tasis on Captured Ethnic Tigrayan Fighters",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Tigray, different stories"
+  },
+  {
+    "id": "test-171",
+    "a": "ሚያዝያ ላይ ጠቅላይ ሚኒስትሩን ፕሬዝዳንት በሚያደርገው ሕገ መንግሥት ላይ የተደረጉ ቁልፍ ማሻሻያዎች የትኞቹ ናቸው?",
+    "b": "Amhara Regional President Says Constitutional Amendment Addresses Longstanding Public Demands",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both amendment, different stories"
+  },
+  {
+    "id": "test-172",
+    "a": "ፌደራል መንግሥት የክልሎችን ፖሊስ \"ብዛት፣ ትጥቅ እና ሥልጠና\" የመወሰን ሥልጣን በሕገ መንግሥት ማሻሻያው ተሰጠው",
+    "b": "Mayor Adanech Abiebie Calls for Public Ownership in Implementing Constitutional Amendments",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both amendment, different stories"
+  },
+  {
+    "id": "test-173",
+    "a": "ፌደራል መንግሥት የክልሎችን ፖሊስ \"ብዛት፣ ትጥቅ እና ሥልጠና\" የመወሰን ሥልጣን በሕገ መንግሥት ማሻሻያው ተሰጠው",
+    "b": "Amhara Regional President Says Constitutional Amendment Addresses Longstanding Public Demands",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both amendment details, different stories"
+  },
+  {
+    "id": "test-174",
+    "a": "የተሻሻለው ሕገ መንግሥት እኩልነትን የሚያጸና ትልቅ ስኬት ነው – የአዲስ አበባ ከተማ ነዋሪዎች",
+    "b": "Sidama Residents Say Constitutional Amendments Reflect Public Aspirations",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "different cities, not one event"
+  },
+  {
+    "id": "test-175",
+    "a": "የሕገ መንግሥት ማሻሻያው በሕዝብ ፈቃድ የተገኘ የጋራ ቃል ኪዳን ነው – የጅማ ከተማ ነዋሪዎች",
+    "b": "Sidama Residents Say Constitutional Amendments Reflect Public Aspirations",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "different cities, not one event"
+  },
+  {
+    "id": "test-176",
+    "a": "ለሕገ መንግሥት ማሻሻያው ተፈፃሚነት የድርሻችንን እንወጣለን – የሻሸመኔ ከተማ ነዋሪዎች",
+    "b": "Amhara Regional President Says Constitutional Amendment Addresses Longstanding Public Demands",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "different regions, not one event"
+  },
+  {
+    "id": "test-177",
+    "a": "ሕዝባዊ ተሳትፎን ያረጋገጠው የሕገ መንግሥት ማሻሻያ",
+    "b": "Mayor Adanech Abiebie Calls for Public Ownership in Implementing Constitutional Amendments",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "amendment proclamation vs Addis mayor statement"
+  },
+  {
+    "id": "test-178",
+    "a": "በትግራይ ክልል የተሃድሶ ስልጠና የወሰዱ 3 ሺህ 200 የቀድሞ ታጣቂዎች ወደ ማህበረሰቡ ተቀላቀሉ",
+    "b": "Tigray Caretaker Administration Making Progress in Restoring Government Institutions – Aregawi Berhe",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Tigray recovery, different stories"
+  },
+  {
+    "id": "test-179",
+    "a": "ታላቁ የኢትዮጵያ ህዳሴ ግድብ ለኢትዮጵያ ብቻ ሳይሆን ለሌሎች ሀገራትም ትልቅ ጠቀሜታ አለው – ሀብታሙ ኢተፋ (ዶ/ር)",
+    "b": "Ethiopia Establishes National Technical Team to Strengthen Transboundary Water Diplomacy",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopian water policy, different stories"
+  },
+  {
+    "id": "test-180",
+    "a": "የኢባትሎ ወደብ ላይ ብቻ ሳይወሰን የሰው ኃይል ላይ ተጨባጭ ስራ እየሰራ ነው",
+    "b": "Ethiopia Says GERD and Watershed Development Benefit Downstream Countries",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopian infrastructure/water, different stories"
+  },
+  {
+    "id": "test-181",
+    "a": "የኢባትሎ ወደብ ላይ ብቻ ሳይወሰን የሰው ኃይል ላይ ተጨባጭ ስራ እየሰራ ነው",
+    "b": "Foundation Stone Laid as EIH Signs MoU for $660m Ethiopia-Djibouti Petrolium Pipeline",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopia-Djibouti infrastructure, different projects"
+  },
+  {
+    "id": "test-182",
+    "a": "ማንቼስተር ሲቲ ሃል ሲቲን አሸነፈ",
+    "b": "Sudan 1-0 Ethiopia: The Walias Start AFCON 2027 Qualifying Campaign with Defeat",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both football, different matches"
+  },
+  {
+    "id": "test-183",
+    "a": "የብልፅግና ወንጌል በኢትዮጵያ — የግል እምነትነት ወይስ የመንግስት ርዕዮተ ዓለም?",
+    "b": "Blaming the Silenced: Conformity and Innovation in Ethiopia’s Intellectual Life",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopian political commentary, different articles"
+  },
+  {
+    "id": "test-184",
+    "a": "የኢትዮጵያ ሰብአዊ ቀውስ ፡ ዓለም ለምን ዝም አለ?",
+    "b": "The Living Must Come Before the Arguments Over Ethiopia’s Conflicts",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Ethiopian crisis commentary, different articles"
+  },
+  {
+    "id": "test-185",
+    "a": "በኢትዮጵያ የሕገ መንግሥት “ማሻሻያ” ሂደት ላይ ከአማራ ማኅበራት ትብብር በአሜሪካ የተሰጠ የአቋም መግለጫ የሕዝብ ውክልናን እና የፖለቲካ ተሳትፎን ያላረጋገጠ ለውጥ የኢትዮጵያን ቀውስ አይፈታም!",
+    "b": "Inside Ethiopia’s Constitutional Amendment: What Was Amended, What Was Retained, and What It Means",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "same amendment topic, separate articles"
+  },
+  {
+    "id": "test-186",
+    "a": "ኪዳነ ኣመነ – እንደህዝብ አንድ ሆነናል ያስቸገረን የህወሓት አስተሳሰብ ነው",
+    "b": "Tigray Caretaker Administration Making Progress in Restoring Government Institutions – Aregawi Berhe",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Tigray, different stories"
+  },
+  {
+    "id": "test-187",
+    "a": "ኪዳነ አመነ – ለትግራይ ታላቅነት ሼምለስ ሆነን እንሰራለን",
+    "b": "Ethiopia to Engage RSF-led Tasis on Captured Ethnic Tigrayan Fighters",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Tigray, different stories"
+  },
+  {
+    "id": "test-188",
+    "a": "የአማራ እና የትግራይ ክልል የወሰን ጥያቄ በተመለከተ (On State Border Change)",
+    "b": "Amhara Regional President Says Constitutional Amendment Addresses Longstanding Public Demands",
+    "langA": "am",
+    "langB": "en",
+    "same": false,
+    "note": "both Amhara, different stories"
+  }
+]

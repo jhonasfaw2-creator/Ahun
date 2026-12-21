@@ -75,10 +75,12 @@ Country detection (second half of item 2) is deliberately not here: event countr
 - Add ~150–200 new hand-labelled real headline pairs from live feeds, balanced across: English same-event rewrites, English hard negatives (shared names, places, numbers, generic phrasing), Amharic ↔ Amharic same/different (including prefix/suffix word-form variants), Amharic ↔ English same event, cross-language hard negatives. Every pair has a short `note` saying what makes it same or different.
 - `src/stories/eval.ts`: `languageBuckets(pairs)` shared by scripts (All, English only, Amharic involved, Amharic ↔ English); `evaluatePairs` unchanged. `scripts/eval-pairs.ts` keeps printing the lexical baseline and prints a second table for the test fixture when present.
 
+**Result (2026-12-21):** `tests/fixtures/story-pairs-test.json` holds 188 new pairs: 54 English same-event, 71 English hard negatives, 6 Amharic↔Amharic same, 22 Amharic↔Amharic different, 10 Amharic↔English same, 25 cross-language hard negatives; no headline appears in the dev fixture. Lexical baseline on the held-out set: All 52.1% F1, English 62.5%, Amharic involved 0%.
+
 **Steps:**
-- [ ] Harvest headlines from live English and Amharic feeds (BBC, Guardian, Al Jazeera, Reuters, BBC Amharic, DW Amharic, VOA Amharic, Fana) and hand-label pairs; store a few same-event pairs per real event and deliberate hard negatives. Do not derive pairs from the test set for tuning.
-- [ ] Extend eval helpers and tests: fixture validity (all fields, unique pairs, both labels present in every bucket, no overlap with dev fixture), bucket splitting.
-- [ ] `npm run eval:pairs` prints dev and test baseline tables. Commit `test(eval): held-out labelled headline pair set`, push.
+- [x] Harvest headlines from live English and Amharic feeds (BBC, Guardian, Al Jazeera, Reuters, BBC Amharic, DW Amharic, VOA Amharic, Fana) and hand-label pairs; store a few same-event pairs per real event and deliberate hard negatives. Do not derive pairs from the test set for tuning.
+- [x] Extend eval helpers and tests: fixture validity (all fields, unique pairs, both labels present in every bucket, no overlap with dev fixture), bucket splitting.
+- [x] `npm run eval:pairs` prints dev and test baseline tables. Commit `test(eval): held-out labelled headline pair set`, push.
 
 ---
 

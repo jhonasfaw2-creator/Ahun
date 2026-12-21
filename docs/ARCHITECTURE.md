@@ -253,7 +253,7 @@ The outline lives in `src/creator/outline.ts`.
 
 ## 11. Testing
 
-`npm test` runs 206 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, ingestion against local fixture servers, language detection and backfill, the query layer, accounts and sessions, per-user data isolation, onboarding, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout, product events, the English and Amharic catalogs, the `/api/v1` handlers, and the v1 importer.
+`npm test` runs 210 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, the dev and held-out labelled headline pair fixtures, ingestion against local fixture servers, language detection and backfill, the query layer, accounts and sessions, per-user data isolation, onboarding, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout, product events, the English and Amharic catalogs, the `/api/v1` handlers, and the v1 importer.
 
 The pg-boss worker tests need a real Postgres server. `npm test` skips them. Run them with:
 
