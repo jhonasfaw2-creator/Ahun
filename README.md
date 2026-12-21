@@ -8,16 +8,17 @@ It also has a **creator mode** for people who post about the news: write your an
 
 ## Project status
 
-**18% complete** — 16 of 87 roadmap items.
+**20% complete** — 17 of 87 roadmap items.
 
 ```
-Overall     ████░░░░░░░░░░░░░░░░  18%   16 / 87
+Overall     ████░░░░░░░░░░░░░░░░  20%   17 / 87
 Phase 0     ████████████████████ 100%    6 / 6
 Phase 1     ████████████████████ 100%   10 / 10
-Phase 2–8   ░░░░░░░░░░░░░░░░░░░░   0%    0 / 70
+Phase 2     ██░░░░░░░░░░░░░░░░░░   8%    1 / 13
+Phase 3–8   ░░░░░░░░░░░░░░░░░░░░   0%    0 / 58
 ```
 
-Phase 1 (Platform) is complete: Postgres, the pg-boss worker, accounts, per-user data, onboarding, product events, the English/Amharic interface and the `/api/v1` JSON API are done. Next is Phase 2, the global news engine. The full breakdown is in [docs/ROADMAP.md](docs/ROADMAP.md).
+Phase 1 (Platform) is complete: Postgres, the pg-boss worker, accounts, per-user data, onboarding, product events, the English/Amharic interface and the `/api/v1` JSON API are done. Phase 2 (Global news engine) has started with item language detection and a benchmarked local multilingual embedding model; cross-language story grouping is next. The full breakdown is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What you get
 
@@ -65,6 +66,16 @@ npm run dev
 ```
 
 `seed-demo` writes to the database in `AHUN_DATABASE_URL`. Use a separate database name there if you want to keep the samples apart from real stories.
+
+### Local embeddings
+
+Story grouping uses a quantized multilingual ONNX model that runs in-process on CPU, with no API key and no text sent to an external service. Fetch the weights once (about 135 MB, into gitignored `data/models`):
+
+```bash
+npm run models:download
+```
+
+After that it works offline. `npm run eval:embeddings` reproduces the model benchmark on the labelled headline pairs; `AHUN_EMBED_MODEL` and `AHUN_MODEL_CACHE` override the model id and cache directory.
 
 ## Run it on your own server
 
@@ -120,6 +131,8 @@ Everything is optional. Copy `.env.example` to `.env` and edit it.
 | `AHUN_PUBLIC_URL` | `http://localhost:3000` | Used for links inside the digest email. |
 | `AHUN_AI_PROVIDER` | empty | `anthropic`, `openai` or `openai-compatible`. Switches on AI outlines. |
 | `AHUN_AI_API_KEY`, `AHUN_AI_MODEL`, `AHUN_AI_BASE_URL` | empty | Your key, the model name, and the server address for `openai-compatible`. `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` also work. |
+| `AHUN_EMBED_MODEL` | `Xenova/multilingual-e5-small` | Local ONNX embedding model for grouping. Chosen by `npm run eval:embeddings`. |
+| `AHUN_MODEL_CACHE` | `data/models` | Where model files are cached (gitignored). Fetched by `npm run models:download`. |
 
 ## API
 

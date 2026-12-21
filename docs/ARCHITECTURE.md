@@ -50,8 +50,9 @@ The web pages read the query layer directly through Server Components, and serve
 | HTTP | `undici` | Needed for the guarded DNS lookup in the safe fetcher. |
 | Email | `nodemailer` | Any SMTP server. |
 | Validation | `zod` | Validates the AI reply before it reaches the interface. |
+| Embeddings | `@huggingface/transformers` running quantized ONNX locally | Multilingual embeddings run in-process on CPU with no API key or text sent to a third party. Weights download once into gitignored `data/models`; tests inject a fake embedder. |
 | Auth | Better Auth (email and password, optional Google) | Owns users, sessions and accounts, and works with no external service. The Drizzle adapter stores everything in the same Postgres database. |
-| Tests | Vitest | 201 tests run on PGlite. 3 pg-boss worker tests run on a real Postgres when `AHUN_TEST_PG_URL` is set. Feeds are served from local fixture servers. |
+| Tests | Vitest | 217 tests run on PGlite. 3 pg-boss worker tests run on a real Postgres when `AHUN_TEST_PG_URL` is set. Feeds are served from local fixture servers. |
 
 ## 4. Phases
 
@@ -121,9 +122,19 @@ Feeds are requested with `If-None-Match` and `If-Modified-Since`, so an unchange
 
 Then `detectLanguage` (`src/lib/language.ts`) labels each new item from its title and summary with the bundled fastText LID model (`fasttext.wasm.js`, 176 languages, WebAssembly, no network). It stores an ISO 639-1 code, or `und` when the text has fewer than ten letters or the model's confidence is under 0.5. `npm run backfill:language` fills existing rows that still say `und` and never overwrites a detected language. The fastText model is CC-BY-SA 3.0 (Facebook Research); the JS/WASM wrapper is MIT.
 
-### 6.3 Clustering
+### 6.3 Local embeddings
 
-Same-event articles are merged by comparing titles. There are no embeddings and no external service.
+`src/embeddings/local.ts` loads a quantized ONNX sentence-embedding model through `@huggingface/transformers` and runs it in-process on CPU. `getLocalEmbedder` caches one pipeline per model, dtype, cache directory and text prefix; inputs are mean-pooled and L2-normalized into `Float32Array` rows. The `Embedder` interface (`id`, `dimensions`, `embed`) is the seam used by ingest and evaluation, and tests use the deterministic keyword fake in `tests/fake-embedder.ts`, so `npm test` never downloads or runs a model.
+
+The default is `Xenova/multilingual-e5-small` at q8 (384 dimensions, ~135 MB on disk, ~14 ms per short headline after load) with no text prefix. Weights are cached under `AHUN_MODEL_CACHE` (`data/models`, gitignored); `npm run models:download` fetches them once, and embedding fails clearly if the cache is missing and downloads are disabled. `AHUN_EMBED_MODEL` overrides the model id. The model is the MIT-licensed ONNX conversion of `intfloat/multilingual-e5-small`; Transformers.js is Apache-2.0 and `onnxruntime-node` is MIT.
+
+**Choosing the model.** `npm run eval:embeddings` embeds both labelled pair fixtures and sweeps cosine thresholds from 0.75 to 0.95. Candidates were `Xenova/multilingual-e5-small` (with and without the E5 `query: ` prefix), `Xenova/multilingual-e5-base`, and `Xenova/paraphrase-multilingual-MiniLM-L12-v2`; same-language and cross-language thresholds are tuned on the dev fixture only and the held-out fixture is reported unchanged. e5-small without a prefix was chosen: dev combined P 86.2% / R 51.0% / F1 64.1% and held-out P 93.1% / R 38.6% / F1 54.5% against lexical-only held-out F1 51.1%, with cross-language recall rising from 0% to 20%. Thresholds are 0.95 for same-language pairs and 0.86 when both languages are known and differ. e5-base was slower and less precise on held-out, and MiniLM did not clear the dev precision floor. The full tables are in the phase 2.0 plan. Both fixtures hold headlines only, so the benchmark is title-only; title+summary waits for a labelled summary set.
+
+The runtime exists on its own in this step: the benchmark is its only caller, and clustering still uses the lexical rules in section 6.4. Ingest will store item vectors and cluster from them next. Embeddings are vectors only and never go to logs, events or API responses.
+
+### 6.4 Clustering
+
+Same-event articles are merged by comparing titles only. No embedding vectors are used yet (the local runtime is in section 6.3).
 
 Each title becomes a set of weighted tokens. Capitalised words in the middle of the title, acronyms and numbers count as **entities** and weigh double. Two items are the same story when any of these holds:
 
@@ -136,7 +147,7 @@ Only items in the same topic and within 72 hours of each other are compared. Whe
 
 *Trade-off:* title matching misses stories reworded beyond recognition, and rarely merges two different events with similar titles. That is the right side to err on for a reader that must never hide an event. If this proves too weak in practice, the `isSameStory` function is the single place to improve; an embedding model could be added behind it.
 
-### 6.4 Ranking
+### 6.5 Ranking
 
 ```
 base      = (1 + 1.2 · ln(coverage) + 0.8 · log10(1 + HN points)) · freshness
@@ -146,7 +157,7 @@ score     = base · topic boost · keyword boost (×1.5 per matching word, cappe
 
 `coverage` is the sum of the weights of the distinct outlets covering the story, so ten reports from one outlet count once. When the feed mixes topics, each story's rank blends its score against the best story overall (60%) and the best story in its own topic (40%), so one busy topic cannot take the whole list.
 
-### 6.5 Retention
+### 6.6 Retention
 
 Stories older than 30 days are deleted daily, except saved stories, posted stories and stories with notes.
 
@@ -243,6 +254,8 @@ The outline lives in `src/creator/outline.ts`.
 | pg-boss, not Redis | Jobs live in the same Postgres database: one less service to run and back up. | Job volume outgrows Postgres, or a queue feature pg-boss lacks is needed. |
 | Worker inside the web process by default | One process to run for small installs. Docker Compose runs it as its own service instead. | You scale the web tier horizontally. Then run `npm run worker` once. |
 | Title-based clustering | Explainable, fast, free, offline. | Real-world misses show up. |
+| Local ONNX embeddings via Transformers.js, not an embedding API | Multilingual vectors run in-process on CPU with no API key, no per-item fee and no story text leaving the server. Weights download once into gitignored `data/models` and then work offline. The `Embedder` interface lets tests inject a fake. | CPU time bottlenecks at much larger ingest volume, or a better small model appears. |
+| `Xenova/multilingual-e5-small` q8, title-only, no prefix, 0.95 same / 0.86 cross thresholds | Best held-out result of the candidates: combined P 93.1% / R 38.6% / F1 54.5% vs lexical 51.1%, and 20% cross-language recall vs 0% (dev P 86.2% / R 51.0%). 384 dims, 135 MB, ~14 ms/headline. e5-base was 3× slower with 7 held-out false merges; MiniLM added no cross-language recall. Model MIT (`intfloat/multilingual-e5-small` conversion), Transformers.js Apache-2.0, `onnxruntime-node` MIT. | A larger labelled set, title+summary inputs, or a new model family; re-run `npm run eval:embeddings` and tune on dev only. |
 | Item language via fastText LID in WASM | One bundled 917 KB model covers 176 languages including Amharic, under 1 ms per headline, no native dependency, no network, and far more accurate on short text than `franc`. | A language it labels badly becomes a filter; backfill reruns detection. |
 | Server Components and server actions, thin `/api/v1` JSON API | Pages and mutations need no separate API; the JSON endpoints reuse the same query layer for the Telegram Mini App and mobile apps. | A client needs write endpoints or token auth; add those deliberately. |
 | Better Auth accounts | Real multi-user isolation with email and optional Google sign-in, all in the same Postgres database. | A need for SSO or enterprise identity. |
@@ -253,7 +266,7 @@ The outline lives in `src/creator/outline.ts`.
 
 ## 11. Testing
 
-`npm test` runs 210 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, the dev and held-out labelled headline pair fixtures, ingestion against local fixture servers, language detection and backfill, the query layer, accounts and sessions, per-user data isolation, onboarding, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout, product events, the English and Amharic catalogs, the `/api/v1` handlers, and the v1 importer.
+`npm test` runs 217 tests on an in-process Postgres (PGlite, with pgvector), so it needs no Docker. They cover text cleaning, feed parsing, the safe fetcher (including a DNS-rebinding case), source discovery, clustering and `isSameStory`, the dev and held-out labelled headline pair fixtures, ingestion against local fixture servers, language detection and backfill, embedding math and the fake embedder, the query layer, accounts and sessions, per-user data isolation, onboarding, OPML, the scheduler's due-task logic (injected clock and fakes), the digest, the outline generator with a mocked model, the spread line layout, product events, the English and Amharic catalogs, the `/api/v1` handlers, and the v1 importer. `npm test` never loads a real embedding model; `npm run eval:embeddings` checks the local model and benchmark separately.
 
 The pg-boss worker tests need a real Postgres server. `npm test` skips them. Run them with:
 

@@ -24,10 +24,18 @@ export interface Config {
   aiBaseUrl: string;
   allowPrivateFetch: boolean;
   userAgent: string;
+  /** Local ONNX embedding model for grouping (Transformers.js model id). */
+  embedModel: string;
+  /** Where downloaded model files are cached; gitignored. */
+  modelCacheDir: string;
 }
 
 /** Fixed development secret. Never use it on a public server. */
 export const DEV_AUTH_SECRET = "ahun-insecure-development-secret-change-me-0123456789";
+
+/** Default grouping model; selected by `npm run eval:embeddings` against the dev fixture. */
+export const DEFAULT_EMBED_MODEL = "Xenova/multilingual-e5-small";
+export const DEFAULT_MODEL_CACHE_DIR = "data/models";
 
 function flag(v: string | undefined): boolean | undefined {
   if (v === undefined || v === "") return undefined;
@@ -78,6 +86,8 @@ export function cfg(): Config {
     aiBaseUrl: (e.AHUN_AI_BASE_URL ?? "").replace(/\/$/, ""),
     allowPrivateFetch: flag(e.AHUN_ALLOW_PRIVATE_FETCH) ?? false,
     userAgent: "Mozilla/5.0 (compatible; Ahun/0.1; +https://github.com/ahun-news/ahun)",
+    embedModel: e.AHUN_EMBED_MODEL?.trim() || DEFAULT_EMBED_MODEL,
+    modelCacheDir: e.AHUN_MODEL_CACHE?.trim() || DEFAULT_MODEL_CACHE_DIR,
   };
 }
 
