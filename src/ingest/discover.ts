@@ -83,6 +83,11 @@ export function planDiscovery(input: string): Plan {
 
   if (/^\/@[\w.]+\/?$/.test(url.pathname)) return { plan: "mastodon", origin: url.origin, path: url.pathname.replace(/\/$/, "") };
 
+  if (host === "t.me" || host === "telegram.me") {
+    const handle = url.pathname.replace(/^\//, "").replace(/\/.*$/, "");
+    if (handle) return { plan: "feed", kind: "telegram", url: `https://t.me/s/${handle}`, type: "public", label: `@${handle} on Telegram` };
+  }
+
   return { plan: "generic", url: url.toString() };
 }
 

@@ -10,7 +10,7 @@
  */
 
 export type SourceType = "wire" | "public" | "state" | "government" | "independent" | "blog" | "community" | "video";
-export type SourceKind = "rss" | "youtube" | "hackernews" | "reddit" | "gdelt";
+export type SourceKind = "rss" | "youtube" | "hackernews" | "reddit" | "gdelt" | "telegram";
 
 export interface PackSource {
   /** Stable key, unique within the topic. Never change it once shipped. */

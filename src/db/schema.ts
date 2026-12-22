@@ -118,7 +118,7 @@ export const sources = pgTable(
     topicId: text("topic_id")
       .notNull()
       .references(() => topics.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["rss", "youtube", "hackernews", "reddit", "gdelt"] }).notNull(),
+    kind: text("kind", { enum: ["rss", "youtube", "hackernews", "reddit", "gdelt", "telegram"] }).notNull(),
     name: text("name").notNull(),
     url: text("url").notNull(),
     siteUrl: text("site_url"),

@@ -67,6 +67,40 @@ async function fetchGDELT(source: Source): Promise<FetchedSource> {
   return { notModified: false, items, etag: res.etag, lastModified: res.lastModified, title: parsed.title };
 }
 
+/** Telegram public channel posts fetcher. pulls the Telegram post HTML and extracts the linked article. */
+async function fetchTelegram(source: Source): Promise<FetchedSource> {
+  const url = source.url;
+  const res = await safeFetch(url, { headers: { "accept-language": "en" } });
+  if (res.notModified) return { notModified: true, items: [] };
+  const html = res.body;
+  const items: RawItem[] = [];
+  // Extract article URLs from <a> tags in the post body
+  const matches = html.match(/<a[^>]+href=["']([^"']+)["'][^>]*>([^<]+)<\/a>/gi) || [];
+  for (const m of matches) {
+    const linkMatch = m.match(/href=["']([^"']+)["']/);
+    const titleMatch = m.match(/>([^<]+)</);
+    if (linkMatch && titleMatch) {
+      const link = linkMatch[1];
+      if (isHttpUrl(link)) {
+        const guid = (crypto.randomUUID() ?? `telegram-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  items.push({
+          guid,
+          url: link,
+          title: titleMatch[1],
+          summary: "",
+          author: undefined,
+          imageUrl: undefined,
+          isVideo: false,
+          points: 0,
+          publishedAt: Date.now(),
+          commentsUrl: undefined,
+        });
+      }
+    }
+  }
+  return { notModified: false, items: items.slice(0, MAX_ITEMS_PER_FEED) };
+}
+
 /** Reddit posts usually link to an article; use that link so it clusters with the real story. */
 function redditPostProcess(items: RawItem[]): RawItem[] {
   return items.map((item) => {
@@ -82,6 +116,7 @@ function redditPostProcess(items: RawItem[]): RawItem[] {
 export async function fetchSource(source: Source): Promise<FetchedSource> {
   if (source.kind === "hackernews") return fetchHackerNews(source);
   if (source.kind === "gdelt") return fetchGDELT(source);
+  if (source.kind === "telegram") return fetchTelegram(source);
 
   const headers: Record<string, string> = {};
   if (source.etag) headers["if-none-match"] = source.etag;
