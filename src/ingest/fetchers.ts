@@ -54,6 +54,19 @@ async function fetchHackerNews(source: Source): Promise<FetchedSource> {
   return { notModified: false, items: items.slice(0, MAX_ITEMS_PER_FEED) };
 }
 
+/** GDELT global news feed fetcher. pulls the GDELT event/API RSS list. */
+async function fetchGDELT(source: Source): Promise<FetchedSource> {
+  const url = "https://api.gdeltproject.org/api/v2/doc/doc?queries=THEME:news&mode=Artlist&lang=en-US&format=rss";
+  const res = await safeFetch(url, { headers: { accept: "application/rss+xml" } });
+  if (res.notModified) return { notModified: true, items: [] };
+  const parsed = parseFeed(res.body);
+  const items: RawItem[] = (parsed.items ?? [])
+    .slice()
+    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+    .slice(0, MAX_ITEMS_PER_FEED);
+  return { notModified: false, items, etag: res.etag, lastModified: res.lastModified, title: parsed.title };
+}
+
 /** Reddit posts usually link to an article; use that link so it clusters with the real story. */
 function redditPostProcess(items: RawItem[]): RawItem[] {
   return items.map((item) => {
@@ -68,6 +81,7 @@ function redditPostProcess(items: RawItem[]): RawItem[] {
 
 export async function fetchSource(source: Source): Promise<FetchedSource> {
   if (source.kind === "hackernews") return fetchHackerNews(source);
+  if (source.kind === "gdelt") return fetchGDELT(source);
 
   const headers: Record<string, string> = {};
   if (source.etag) headers["if-none-match"] = source.etag;
