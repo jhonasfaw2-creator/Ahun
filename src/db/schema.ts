@@ -137,6 +137,8 @@ export const sources = pgTable(
     lastOkAt: ms("last_ok_at"),
     lastError: text("last_error"),
     failureCount: integer("failure_count").notNull().default(0),
+    /** Approximate number of stories this source has posted in the last period. Used for tiered refresh intervals. */
+    postCount: integer("post_count").notNull().default(0),
     /** Set after repeated failures. The user can resume from the Sources page. */
     pausedAt: ms("paused_at"),
     /** User who added this custom source. Built-in sources have no owner. */

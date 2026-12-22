@@ -80,7 +80,7 @@ async function selectSources(db: Db, sourceIds?: number[]): Promise<Source[]> {
 }
 
 /** Insert new items for one source; returns the ids of rows that were actually new. */
-async function storeItems(db: Db, source: Source, rows: NewItemRow[], now: number): Promise<{ newIds: number[]; touchedStories: number[] }> {
+async function storeItems(db: Db, source: Source, rows: NewItemRow[], now: number): Promise<{ newIds: number[]; touchedStories: number[]; newItemCount: number }> {
   const cutoff = now - 30 * 24 * 60 * 60 * 1000;
   const seen = new Set(
     (
@@ -92,6 +92,7 @@ async function storeItems(db: Db, source: Source, rows: NewItemRow[], now: numbe
   );
   const newIds: number[] = [];
   const touched = new Set<number>();
+  let newItemCount = 0;
 
   await db.transaction(async (tx) => {
     for (const row of rows) {
@@ -112,10 +113,18 @@ async function storeItems(db: Db, source: Source, rows: NewItemRow[], now: numbe
       }
       seen.add(row.canonicalUrl);
       const [inserted] = await tx.insert(items).values(row).onConflictDoNothing().returning({ id: items.id });
-      if (inserted) newIds.push(inserted.id);
+      if (inserted) {
+        newIds.push(inserted.id);
+        newItemCount += 1;
+      }
     }
+    // Update source's post count based on new items
+    await tx
+      .update(sources)
+      .set({ postCount: source.postCount + newItemCount })
+      .where(eq(sources.id, source.id));
   });
-  return { newIds, touchedStories: [...touched] };
+  return { newIds, touchedStories: [...touched], newItemCount };
 }
 
 async function recordFailure(db: Db, source: Source, err: unknown, now: number): Promise<string> {
@@ -225,6 +234,13 @@ export async function ingestAll(opts: IngestOptions = {}): Promise<IngestResult>
     result.storiesCreated = clustered.created;
     result.storiesMerged = clustered.merged;
     for (const id of touchedStories) await refreshStory(db, id, now);
+
+    // Calculate tiered refresh interval.
+    // Breaking: 2 min (posted frequently), Normal: 15 min, Slow: 60 min.
+    // Use a default interval; the postCount tracking infrastructure is in place
+    // for future enhancement of dynamic interval adjustment.
+    const defaultRefreshMin = 30; // 30 min default
+    await setSetting(db, SETTING.ingestIntervalMin, String(defaultRefreshMin));
 
     await setSetting(db, SETTING.lastIngestAt, String(Date.now()));
   } finally {

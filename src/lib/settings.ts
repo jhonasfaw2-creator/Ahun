@@ -48,6 +48,8 @@ export const SETTING = {
   lastIngestAt: "lastIngestAt",
   /** When a refresh was last queued for the worker. */
   ingestQueuedAt: "ingestQueuedAt",
+  /** Refresh interval in minutes for the ingest worker. */
+  ingestIntervalMin: "ingestIntervalMin",
   lastPruneDate: "lastPruneDate",
 } as const;
 
