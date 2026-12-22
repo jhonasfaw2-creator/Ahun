@@ -183,7 +183,7 @@ function toCard(row: Row, loaded: LoadedItem[], o: BuildOptions): StoryCard | nu
 
   const s = row.story;
   const score =
-    baseScore({ firstAt: s.firstAt, lastAt: s.lastAt, coverage, maxPoints: s.maxPoints }, o.now) * topicBoost * Math.min(boost, 2.25);
+    baseScore({ firstAt: s.firstAt, lastAt: s.lastAt, coverage, maxPoints: s.maxPoints, trendBoost: 1.0 }, 1.0, o.now) * topicBoost * Math.min(boost, 2.25);
 
   return {
     id: s.id,
