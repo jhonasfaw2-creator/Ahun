@@ -195,6 +195,7 @@ export const stories = pgTable(
     imageUrl: text("image_url"),
     firstAt: ms("first_at").notNull(),
     lastAt: ms("last_at").notNull(),
+    risingAt: ms("rising_at"),
     itemCount: integer("item_count").notNull().default(1),
     sourceCount: integer("source_count").notNull().default(1),
     /** Sum of the weights of the distinct sources covering the story. */

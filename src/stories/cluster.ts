@@ -312,6 +312,25 @@ export async function refreshStory(db: Db, storyId: number, now = Date.now()): P
     "";
   const imageUrl = lead.item.imageUrl ?? rows.find((r) => r.item.imageUrl)?.item.imageUrl ?? null;
 
+  // Rising detection: story gains new outlets within a 10-minute window.
+  // A story is "rising" if it gains at least 2 new outlets within 10 minutes of its first appearance.
+  const tenMinMs = 10 * 60 * 1000;
+  let risingAt: number | null = null;
+  let risingVelocity = 0;
+
+  if (rows.length >= 2) {
+    // Get the published times of the first two items
+    const firstPublishedAt = rows[0].item.publishedAt;
+    const secondPublishedAt = rows[1].item.publishedAt;
+    // Check if the second item was published within 10 minutes of the first
+    const timeSinceFirst = firstPublishedAt - secondPublishedAt;
+    if (timeSinceFirst <= tenMinMs && timeSinceFirst >= 0) {
+      // Story is rising - gained a new outlet quickly
+      risingAt = firstPublishedAt;
+      risingVelocity = 1; // at least one new outlet within 10 min
+    }
+  }
+
   await db
     .update(stories)
     .set({
@@ -325,6 +344,7 @@ export async function refreshStory(db: Db, storyId: number, now = Date.now()): P
       sourceCount: perSource.size,
       coverage,
       maxPoints: Math.max(0, ...rows.map((r) => r.item.points)),
+      risingAt,
       updatedAt: now,
     })
     .where(eq(stories.id, storyId));
