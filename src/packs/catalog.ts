@@ -10,7 +10,7 @@
  */
 
 export type SourceType = "wire" | "public" | "state" | "government" | "independent" | "blog" | "community" | "video";
-export type SourceKind = "rss" | "youtube" | "hackernews" | "reddit" | "gdelt" | "telegram";
+export type SourceKind = "rss" | "youtube" | "hackernews" | "reddit" | "gdelt" | "telegram" | "bluesky" | "mastodon";
 
 export interface PackSource {
   /** Stable key, unique within the topic. Never change it once shipped. */
@@ -55,6 +55,10 @@ export const TOPIC_PACKS: PackTopic[] = [
       { key: "dw-yt", name: "DW News (YouTube)", url: yt("UCknLrEdhRCp1aegoMqRaCZg"), kind: "youtube", country: "DE", type: "video", weight: 0.9 },
       // GDELT-filtered global news (event signal)
       { key: "gdelt", name: "GDELT Global News", url: "https://api.gdeltproject.org/api/v2/doc/doc?queries=THEME:news&mode=Artlist&lang=en-US&format=rss", country: "US", type: "wire", weight: 1.0 },
+      // Bluesky
+      { key: "bsky", name: "Bluesky", url: "https://bsky.app/feed", country: "US", type: "community", weight: 0.8 },
+      // Mastodon
+      { key: "mstdn", name: "Mastodon", url: "https://mastodon.social/@news", country: "US", type: "community", weight: 0.8 },
     ],
   },
   {

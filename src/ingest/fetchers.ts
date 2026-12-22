@@ -101,6 +101,32 @@ async function fetchTelegram(source: Source): Promise<FetchedSource> {
   return { notModified: false, items: items.slice(0, MAX_ITEMS_PER_FEED) };
 }
 
+/** Bluesky feed fetcher. pulls posts from a Bluesky profile/rss feed. */
+async function fetchBluesky(source: Source): Promise<FetchedSource> {
+  const url = source.url;
+  const res = await safeFetch(url, { headers: { "accept": "application/rss+xml" } });
+  if (res.notModified) return { notModified: true, items: [] };
+  const parsed = parseFeed(res.body);
+  const items: RawItem[] = (parsed.items ?? [])
+    .slice()
+    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+    .slice(0, MAX_ITEMS_PER_FEED);
+  return { notModified: false, items, etag: res.etag, lastModified: res.lastModified, title: parsed.title };
+}
+
+/** Mastodon feed fetcher. pulls posts from a Mastodon instance timeline. */
+async function fetchMastodon(source: Source): Promise<FetchedSource> {
+  const url = source.url;
+  const res = await safeFetch(url, { headers: { "accept": "application/rss+xml" } });
+  if (res.notModified) return { notModified: true, items: [] };
+  const parsed = parseFeed(res.body);
+  const items: RawItem[] = (parsed.items ?? [])
+    .slice()
+    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+    .slice(0, MAX_ITEMS_PER_FEED);
+  return { notModified: false, items, etag: res.etag, lastModified: res.lastModified, title: parsed.title };
+}
+
 /** Reddit posts usually link to an article; use that link so it clusters with the real story. */
 function redditPostProcess(items: RawItem[]): RawItem[] {
   return items.map((item) => {
@@ -117,6 +143,8 @@ export async function fetchSource(source: Source): Promise<FetchedSource> {
   if (source.kind === "hackernews") return fetchHackerNews(source);
   if (source.kind === "gdelt") return fetchGDELT(source);
   if (source.kind === "telegram") return fetchTelegram(source);
+  if (source.kind === "bluesky") return fetchBluesky(source);
+  if (source.kind === "mastodon") return fetchMastodon(source);
 
   const headers: Record<string, string> = {};
   if (source.etag) headers["if-none-match"] = source.etag;
