@@ -86,6 +86,31 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
     });
   const attention = all.filter(needsAttention);
   const mine = all.filter((s) => !s.builtin);
+  // Group sources by country for country-based browsing.
+  // Country codes are ISO 3166-1 alpha-2; "und" = unknown.
+  const countryOrder: string[] = ["ET", "US", "GB", "DE", "FR", "QA", "AU", "NL", "IN", "CA", "SE", "NO", "DK", "FI", "PT", "ES", "IT", "BE", "CH", "AE"];
+  const allByCountry = countryOrder.reduce((acc, country) => {
+    acc[country] = all.filter((s) => s.enabled && s.country !== null && s.country === country);
+    return acc;
+  }, {} as Record<string, typeof all>);
+  // Add remaining countries not in the explicit order.
+  const remainingCountries = all.filter((s) => s.country !== null && !countryOrder.includes(s.country) && s.country !== "und");
+  remainingCountries.forEach((s) => {
+    const c = s.country!;
+    if (!allByCountry[c]) allByCountry[c] = [];
+    allByCountry[c].push(s);
+  });
+  // Sort countries by number of sources (desc), then alphabetically.
+  const orderedCountries = Object.keys(allByCountry).sort((a, b) => {
+    const sa = allByCountry[a]?.length ?? 0;
+    const sb = allByCountry[b]?.length ?? 0;
+    if (sa !== sb) return sb - sa;
+    return a.localeCompare(b);
+  });
+  const allByCountryOrdered = orderedCountries.reduce((acc, country) => {
+    acc[country] = allByCountry[country] ?? [];
+    return acc;
+  }, {} as Record<string, typeof all>);
   const options = allTopics.map((topic) => ({ id: topic.id, name: topicName(locale, topic.id, topic.name) }));
   const followed = await db
     .select({ topicId: userTopics.topicId })
@@ -131,6 +156,37 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
           </ul>
         </section>
       )}
+
+    {/* Country-based source packs: Ethiopia first, then 20 largest countries. */}
+    {orderedCountries.length > 0 && (
+      <section aria-labelledby="byCountry" className="mt-10">
+        <h2 id="byCountry" className="text-xl font-extrabold tracking-tight">
+          {t("byCountry")}
+        </h2>
+        {orderedCountries.map((country) => {
+          const countrySources = allByCountryOrdered[country] ?? [];
+          if (!countrySources.length) return null;
+          const label = country === "ET" ? "Ethiopia & the Horn" : country;
+          const srcCount = countrySources.length;
+          const failing = countrySources.filter(needsAttention).length;
+          return (
+            <div key={country} className="mb-8">
+              <h3 className="font-bold text-[0.9rem] mb-3">
+                {t("country", { country: label })}{failing > 0 && <span className="text-danger ml-2">{t("failing", { count: failing })}</span>}
+              </h3>
+              <ul className="divide-y divide-line pb-4">
+                {countrySources.map((s) => (
+                  <SourceRow key={s.id} s={s} now={now} />
+                ))}
+              </ul>
+              <p className="mt-2 text-[0.84rem] text-mute">
+                {t("sourcesInCountry", { count: srcCount })}
+              </p>
+            </div>
+          );
+        })}
+      </section>
+    )}
 
       <section aria-labelledby="all" className="mt-10">
         <h2 id="all" className="text-xl font-extrabold tracking-tight">

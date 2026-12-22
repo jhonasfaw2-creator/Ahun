@@ -11,6 +11,7 @@ import { aiConfigured, cfg } from "@/lib/env";
 import { clock, dayMonth } from "@/lib/format";
 import { currentUser, requireUser } from "@/lib/session";
 import { localDate } from "@/lib/time";
+import { SpreadLine } from "@/components/spread-line";
 import type { Outline } from "@/creator/outline";
 import { getStory } from "@/stories/queries";
 
@@ -137,6 +138,33 @@ export default async function StoryPage({ params }: Params) {
           ))}
         </ol>
       </section>
+
+      <SpreadLine
+        points={card.sources.map((s) => ({ name: s.name, at: s.at }))}
+        now={now}
+        tz={tz}
+        className="mt-6"
+      />
+
+      {/* Coverage summary */}
+      <div className="mt-6 grid grid-cols-2 gap-4 text-[0.84rem] text-mute">
+        <div>
+          <div className="font-semibold">{card.sourceCount} outlets</div>
+          <div>{t("outletsSoFar", { count: card.sourceCount })}</div>
+        </div>
+        <div>
+          <div className="font-span">{card.itemCount} items</div>
+          <div>{t("storySpread", { count: card.itemCount })}</div>
+        </div>
+        <div>
+          <div className="font-span">{card.firstAt ? new Intl.DateTimeFormat(dateLocale, { month: "short", day: "numeric" }).format(new Date(card.firstAt)) : "-"}</div>
+          <div>{t("firstReported")}</div>
+        </div>
+        <div>
+          <div className="font-span">{card.lastAt ? new Intl.DateTimeFormat(dateLocale, { month: "short", day: "numeric" }).format(new Date(card.lastAt)) : "-"}</div>
+          <div>{t("lastReported")}</div>
+        </div>
+      </div>
 
       <CreatorPanel
         storyId={card.id}

@@ -15,6 +15,7 @@ export interface NewItemRow {
   title: string;
   tokens: string;
   language: string;
+  country: string | null; // ISO 3166-1 alpha-2, derived from source
   summary: string;
   author: string | null;
   imageUrl: string | null;
@@ -25,7 +26,7 @@ export interface NewItemRow {
 }
 
 /** Turn a parsed feed entry into a database row, or null when it should be skipped. */
-export function toItemRow(raw: RawItem, source: Pick<Source, "id" | "topicId" | "kind">, now: number): NewItemRow | null {
+export function toItemRow(raw: RawItem, source: Pick<Source, "id" | "topicId" | "kind" | "country">, now: number): NewItemRow | null {
   const title = truncate(cleanTitle(raw.title), 300);
   if (title.length < 4 || !isHttpUrl(raw.url)) return null;
 
@@ -49,6 +50,7 @@ export function toItemRow(raw: RawItem, source: Pick<Source, "id" | "topicId" | 
     title,
     tokens: titleTokens(title).join(" "),
     language: "und", // filled by assignItemLanguages during ingest
+    country: source.country,
     summary,
     author: raw.author ? truncate(cleanTitle(raw.author), 80) : null,
     imageUrl: raw.imageUrl && isHttpUrl(raw.imageUrl) ? raw.imageUrl : null,

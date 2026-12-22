@@ -223,6 +223,8 @@ export const items = pgTable(
     tokens: text("tokens").notNull().default(""),
     /** ISO 639-1 language detected from title and summary, or "und" when unsure. */
     language: text("language").notNull().default("und"),
+    /** ISO 3166-1 alpha-2 country code, derived from the source. */
+    country: text("country"),
     /** L2-normalized title embedding (pgvector), null until ingest or the backfill fills it. */
     embedding: vector("embedding", { dimensions: EMBED_DIM }),
     summary: text("summary").notNull().default(""),
