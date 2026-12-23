@@ -9,6 +9,7 @@ import {
   topics,
   userSources,
   userTopics,
+  users,
   type KeywordRule,
   type Story,
   type StoryState,
@@ -154,6 +155,8 @@ interface BuildOptions {
   topicNames: Map<string, string>;
   topicBoost: Map<string, number>;
   boosters: Array<(text: string) => boolean>;
+  /** User's locale for language/country boosts (optional, null for neutral boosts) */
+  userLocale?: { language: string; country: string | null };
 }
 
 /** A source is visible to this user when it is enabled and the user has not turned it off. */
@@ -182,8 +185,10 @@ function toCard(row: Row, loaded: LoadedItem[], o: BuildOptions): StoryCard | nu
   const topicBoost = o.topicBoost.get(row.story.topicId) ?? 1;
 
   const s = row.story;
+  // Use user locale for language/country boosts only when available; otherwise neutral (no locale-based adjustments)
+  const userLocale = o.userLocale ?? undefined;
   const score =
-    baseScore({ firstAt: s.firstAt, lastAt: s.lastAt, coverage, maxPoints: s.maxPoints, trendBoost: 1.0 }, 1.0, o.now) * topicBoost * Math.min(boost, 2.25);
+    baseScore({ firstAt: s.firstAt, lastAt: s.lastAt, coverage, maxPoints: s.maxPoints, trendBoost: 1.0 }, 1.0, o.now, userLocale) * topicBoost * Math.min(boost, 2.25);
 
   return {
     id: s.id,
@@ -229,6 +234,9 @@ async function context(db: Db, userId: string, now: number, enabledSourcesOnly: 
     topicNames: new Map(allTopics.map((t) => [t.id, t.name])),
     topicBoost: new Map(followed.map((t) => [t.topicId, t.boost])),
     boosters: ruleMatcher(rules, "boost"),
+    // userLocale is set only when user has language/country preferences;
+    // default to neutral boost (no locale-based adjustments) for backward compatibility
+    // (omitting the property achieves the same effect as undefined)
   };
   return { allTopics, followedMap, rules, opts };
 }
