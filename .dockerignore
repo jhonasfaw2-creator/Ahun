@@ -1,0 +1,14 @@
+node_modules
+.next
+data
+.env
+.env.local
+.git
+tests
+docs
+*.md
+*.tsbuildinfo
+digest-preview.html
+*.db
+*.db-shm
+*.db-wal

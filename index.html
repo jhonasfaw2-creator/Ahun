@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ahun - News Reader</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:opsz@8..64,wght@200..600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1a1a2e;
+        --muted: #6b6b80;
+        --accent: #0066ff;
+        --card: #f8f9fa;
+        --border: #e0e0e0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+      }
+      #__next {
+        min-height: 100vh;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 1.5rem;
+      }
+      .status {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Ahun</h1>
+      <p class="status">News reader is loading...</p>
+      <div id="root">Loading application...</div>
+    </div>
+
+    <script type="module">
+      // Next.js application will be loaded here
+      console.log("Ahun app loading...");
+    </script>
+  </body>
+</html>
