@@ -1,0 +1,3 @@
+module.exports=[54799,(a,b,c)=>{b.exports=a.x("crypto",()=>require("crypto"))},22734,(a,b,c)=>{b.exports=a.x("fs",()=>require("fs"))},12147,a=>{a.v(b=>Promise.all(["server/chunks/[externals]_module_1ddxq771bq236._.js"].map(b=>a.l(b))).then(()=>b(62562)))},14747,(a,b,c)=>{b.exports=a.x("path",()=>require("path"))},92509,(a,b,c)=>{b.exports=a.x("url",()=>require("url"))},27032,a=>{a.q("/server/assets/fastText.node.3f4lw-8oe2v3i.wasm")}];
+
+//# sourceMappingURL=%5Broot-of-the-server%5D__1_e_w8t0a6dd2._.js.map

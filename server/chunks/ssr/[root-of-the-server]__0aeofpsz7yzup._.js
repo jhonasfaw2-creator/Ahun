@@ -1,0 +1,3 @@
+module.exports=[65181,a=>{"use strict";var b=a.i(24310);a.i(42339);var c=a.i(16238),d=a.i(22734),e=a.i(14747);(0,c.j)();var f=class extends b.i{constructor(a){super(a),this.rootDir=e.resolve(a),d.existsSync(e.join(this.rootDir))||d.mkdirSync(this.rootDir)}async init(a,c){return this.pg=a,{emscriptenOpts:{...c,preRun:[...c.preRun||[],a=>{let c=a.NODEFS;a.FS.mkdirTree(b.d),a.FS.mount(c,{root:this.rootDir},b.d)}]}}}async closeFs(){this.pg.Module.FS.quit()}};a.s(["NodeFS",0,f])},14747,(a,b,c)=>{b.exports=a.x("path",()=>require("path"))}];
+
+//# sourceMappingURL=%5Broot-of-the-server%5D__0aeofpsz7yzup._.js.map

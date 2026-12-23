@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 430}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 453}, "map": {"version":3,"sources":["../../../../.next-internal/server/app/%28app%29/page/actions.mjs%20%28server%20actions%20loader%29"],"sourcesContent":["export {refreshNowAction as '009038e747805b64c5b88706780443780c7b0d6181'} from 'ACTIONS_MODULE0'\nexport {startAction as '60107ca285b4a0bf118f809aa974d29569a3125b80'} from 'ACTIONS_MODULE0'\nexport {hideStoryAction as '600d10966b316e8582448d409ce3723607e2e3639f'} from 'ACTIONS_MODULE0'\nexport {readStoryAction as '6029db797b2b389d869c21fd3fc41dd4d1d5b83e40'} from 'ACTIONS_MODULE0'\nexport {saveStoryAction as '602eb8410f9d9d6ebb019f3efd41dd9c077ded70dd'} from 'ACTIONS_MODULE0'\n"],"names":[],"mappings":"4BAAA,IAAA,EAAA,EAAA,CAAA,CAAA"}},
+    {"offset": {"line": 0, "column": 564}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 571}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 709}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 716}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 833}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 840}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 956}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 963}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 1155}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 1162}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 1390}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

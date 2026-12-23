@@ -1,0 +1,27 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../src/db/ready.ts"],"sourcesContent":["import { DbUnreachableError, getDb, migrateDb, type Db } from \"@/db/client\";\nimport { syncPacks } from \"@/packs/sync\";\n\n/**\n * The process database, migrated and with the built-in packs loaded. Used at server start and by scripts.\n * When Postgres cannot be reached it prints one clear line and exits with code 1.\n */\nexport async function readyDb(): Promise<Db> {\n  const db = getDb();\n  try {\n    await migrateDb(db);\n    await syncPacks(db);\n    return db;\n  } catch (err) {\n    if (err instanceof DbUnreachableError) {\n      console.error(err.message);\n      process.exit(1);\n    }\n    throw err;\n  }\n}\n"],"names":["readyDb","db","err","console","error","message","process","exit"],"mappings":"4BAAA,IAAA,EAAA,EAAA,CAAA,CAAA,MACA,EAAA,EAAA,CAAA,CAAA,yDAMO,eAAeA,EACpB,IAAMC,EAAK,CAAA,EAAA,EAAA,CAAK,IAChB,GAAI,CAGF,OAFA,MAAM,CAAA,EAAA,EAAA,CAAS,EAACA,GAChB,MAAM,CAAA,EAAA,EAAA,CAAS,EAACA,GACTA,CACT,CAAE,MAAOC,EAAK,CAKZ,MAJIA,aAAe,EAAA,CAAkB,EAAE,CACrCC,QAAQC,KAAK,CAACF,EAAIG,OAAO,EACzBC,QAAQC,IAAI,CAAC,IAETL,CACR,CACF"}},
+    {"offset": {"line": 0, "column": 332}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 339}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 450}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 457}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 577}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 584}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 704}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 711}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 826}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 833}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 957}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 964}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 1077}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 1084}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 1196}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 1203}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 1481}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 1488}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 1680}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 1687}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 1963}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

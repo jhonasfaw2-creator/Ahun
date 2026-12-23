@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 37}, "map": {"version":3,"sources":["../../../../src/app/%28app%29/error.tsx"],"sourcesContent":["\"use client\";\n\nimport { useTranslations } from \"next-intl\";\n\nexport default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {\n  const t = useTranslations(\"ErrorPage\");\n  const tc = useTranslations(\"Common\");\n  return (\n    <div className=\"max-w-[30rem]\">\n      <h1 className=\"text-[1.75rem] font-extrabold tracking-tight\">{t(\"title\")}</h1>\n      <p className=\"mt-2 text-mute\">{t(\"body\", { digest: error.digest ? t(\"digest\", { digest: error.digest }) : \"\" })}</p>\n      <button type=\"button\" className=\"btn mt-5\" onClick={reset}>\n        {tc(\"tryAgain\")}\n      </button>\n    </div>\n  );\n}\n"],"names":["ErrorPage","error","reset","t","tc","className","digest","type","onClick"],"mappings":"iBAEA,EAAA,EAAA,CAAA,CAAA,uBAEe,SAASA,AAAU,OAAEC,CAAK,OAAEC,CAAK,CAA6D,EAC3G,IAAMC,EAAI,CAAA,EAAA,EAAA,CAAe,EAAC,aACpBC,EAAK,CAAA,EAAA,EAAA,CAAe,EAAC,UAC3B,MACE,CAAA,EAAA,EAAA,IAAA,EAAC,MAAA,CAAIC,UAAU,0BACb,CAAA,EAAA,EAAA,GAAA,EAAC,KAAA,CAAGA,UAAU,wDAAgDF,EAAE,WAChE,CAAA,EAAA,EAAA,GAAA,EAAC,IAAA,CAAEE,UAAU,0BAAkBF,EAAE,OAAQ,CAAEG,OAAQL,EAAMK,MAAM,CAAGH,EAAE,SAAU,CAAEG,OAAQL,EAAMK,MAAM,AAAC,GAAK,EAAG,KAC7G,CAAA,EAAA,EAAA,GAAA,EAAC,SAAA,CAAOC,KAAK,SAASF,UAAU,WAAWG,QAASN,WACjDE,EAAG,gBAIZ"}},
+    {"offset": {"line": 0, "column": 523}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

@@ -1,0 +1,35 @@
+{
+  "node": {
+    "600d10966b316e8582448d409ce3723607e2e3639f": {
+      "workers": {
+        "app/(app)/search/page": {
+          "moduleId": 87399,
+          "async": true
+        }
+      },
+      "exportedName": "hideStoryAction",
+      "filename": "src/app/actions.ts"
+    },
+    "6029db797b2b389d869c21fd3fc41dd4d1d5b83e40": {
+      "workers": {
+        "app/(app)/search/page": {
+          "moduleId": 87399,
+          "async": true
+        }
+      },
+      "exportedName": "readStoryAction",
+      "filename": "src/app/actions.ts"
+    },
+    "602eb8410f9d9d6ebb019f3efd41dd9c077ded70dd": {
+      "workers": {
+        "app/(app)/search/page": {
+          "moduleId": 87399,
+          "async": true
+        }
+      },
+      "exportedName": "saveStoryAction",
+      "filename": "src/app/actions.ts"
+    }
+  },
+  "edge": {}
+}

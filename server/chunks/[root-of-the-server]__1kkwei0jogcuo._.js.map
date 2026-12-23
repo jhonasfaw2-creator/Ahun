@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../src/events/record.ts"],"sourcesContent":["import type { Db } from \"@/db/client\";\nimport { events, type EventProperties } from \"@/db/schema\";\n\n/** Stable product event names. Keep them lower_snake_case; dashboards and retention queries depend on them. */\nexport const EVENT = {\n  onboardingCompleted: \"onboarding_completed\",\n  appOpened: \"app_opened\",\n  storyRead: \"story_read\",\n  storySaved: \"story_saved\",\n  storyHidden: \"story_hidden\",\n  storyPosted: \"story_posted\",\n  outlineCreated: \"outline_created\",\n  sourceAdded: \"source_added\",\n  opmlImported: \"opml_imported\",\n} as const;\n\nexport type EventName = (typeof EVENT)[keyof typeof EVENT];\n\n/**\n * Record one product event. `userId` always comes from the session or the calling service,\n * never from user input. Properties hold small primitive facts only (ids, flags, counts);\n * never story text, email bodies or secrets.\n */\nexport async function recordEvent(\n  db: Db,\n  userId: string,\n  name: EventName,\n  properties: EventProperties = {},\n  now = Date.now(),\n): Promise<void> {\n  if (!name.trim()) throw new Error(\"Event name is required.\");\n  await db.insert(events).values({ userId, name, properties, createdAt: now });\n}\n"],"names":["EVENT","onboardingCompleted","appOpened","storyRead","storySaved","storyHidden","storyPosted","outlineCreated","sourceAdded","opmlImported","recordEvent","db","userId","name","properties","now","Date","trim","Error","insert","values","createdAt"],"mappings":"AACA,IAAA,EAAA,EAAA,CAAA,CAAA,kBAGqB,CACnBC,oBAAqB,uBACrBC,UAAW,aACXC,UAAW,aACXC,WAAY,cACZC,YAAa,eACbC,YAAa,eACbC,eAAgB,kBAChBC,YAAa,eACbC,aAAc,eAChB,QASO,eAAeC,AACpBC,CAAM,CACNC,CAAc,CACdC,CAAe,CACfC,EAA8B,CAAC,CAAC,CAChCC,EAAMC,KAAKD,GAAG,EAAE,EAEhB,GAAI,CAACF,EAAKI,IAAI,GAAI,MAAM,AAAIC,MAAM,0BAClC,OAAMP,EAAGQ,MAAM,CAAC,EAAA,MAAM,EAAEC,MAAM,CAAC,CAAER,SAAQC,kBAAMC,EAAYO,UAAWN,CAAI,EAC5E"}},
+    {"offset": {"line": 0, "column": 503}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 510}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 576}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 583}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 663}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 670}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 734}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 741}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 799}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 806}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 890}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 897}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 955}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}
