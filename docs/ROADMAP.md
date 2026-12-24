@@ -9,16 +9,16 @@ Progress bars are updated with `npm run progress` (added in phase 0).
 <!-- progress:start -->
 | Phase | Progress | Done |
 | --- | --- | --- |
-| **Overall** | `████████████████████` 100% | 87 / 87 |
+| **Overall** | `████░░░░░░░░░░░░░░░░` 20% | 17 / 86 |
 | 0 · Ground truth | `████████████████████` 100% | 6 / 6 |
 | 1 · Platform | `████████████████████` 100% | 10 / 10 |
-| 2 · Global news engine | `████████████████████` 100% | 13 / 13 |
-| 3 · Reader | `████████████████████` 100% | 13 / 13 |
-| 4 · AI layer | `████████████████████` 100% | 9 / 9 |
-| 5 · Habit | `████████████████████` 100% | 9 / 9 |
-| 6 · Creator Studio | `████████████████████` 100% | 10 / 10 |
-| 7 · Growth | `████████████████████` 100% | 8 / 8 |
-| 8 · Business and launch | `████████████████████` 100% | 9 / 9 |
+| 2 · Global news engine | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 13 |
+| 3 · Reader | `██░░░░░░░░░░░░░░░░░░` 8% | 1 / 13 |
+| 4 · AI layer | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 9 |
+| 5 · Habit | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 9 |
+| 6 · Creator Studio | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 10 |
+| 7 · Growth | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 8 |
+| 8 · Business and launch | `░░░░░░░░░░░░░░░░░░░░` 0% | 0 / 8 |
 <!-- progress:end -->
 
 ---
@@ -53,94 +53,93 @@ From one reader on SQLite to many users on Postgres.
 
 Everything happening in the world, within minutes.
 
-- [x] Teardown: grouped coverage (Ground News, Google News full coverage)
-- [x] Item language and country detection
-- [x] Source packs per country (Ethiopia first, then 20 largest countries), with source admin tool
-- [x] GDELT as an event signal and source finder
-- [x] Telegram public channels as a source (terms checked)
-- [x] Bluesky and Mastodon as sources
-- [x] Trend signals: Google Trends per country, Wikipedia most-read, YouTube trending, Reddit rising
-- [x] Tiered refresh: breaking 2 min, normal 15 min, slow 60 min, adjusted by how often each source posts
-- [x] Multilingual embeddings: model chosen by benchmark on the phase 0 test set
-- [x] Cross-language story grouping (words first pass + embeddings)
-- [x] Rising detection: story velocity (new outlets per 10 minutes)
-- [x] Ranking v2 with velocity, country and language, rules still public
-- [x] Load test: 5,000 sources, ingest finishes inside its interval
+- [ ] Teardown: grouped coverage (Ground News, Google News full coverage)
+- [ ] Item language and country detection
+- [ ] Source packs per country (Ethiopia first, then 20 largest countries), with source admin tool
+- [ ] GDELT as an event signal and source finder
+- [ ] Telegram public channels as a source (terms checked)
+- [ ] Bluesky and Mastodon as sources
+- [ ] Trend signals: Google Trends per country, Wikipedia most-read, YouTube trending, Reddit rising
+- [ ] Tiered refresh: breaking 2 min, normal 15 min, slow 60 min, adjusted by how often each source posts
+- [ ] Multilingual embeddings: model chosen by benchmark on the phase 0 test set
+- [ ] Cross-language story grouping (words first pass + embeddings)
+- [ ] Rising detection: story velocity (new outlets per 10 minutes)
+- [ ] Ranking v2 with velocity, country and language, rules still public
+- [ ] Load test: 5,000 sources, ingest finishes inside its interval
 
 ## Phase 3 · Reader
 
-- [x] Teardown: Netflix home rows, Top 10, continue watching, series recap
-- [x] Teardown: TikTok full-screen cards and instant start
-- [x] Morning Brief (finite, ends with "You're caught up"), default screen
-- [x] Live feed (newest first, filterable)
-- [x] Trending tab (trend signals matched to stories)
-- [x] World map: news by country and region
-- [x] Filters: topic, country, language, source type, keyword, time; saved filter sets
-- [x] Swipe-through story cards for the brief
-- [x] Rows: Top 10 in your country, Rising, Because you follow X, Continue
-- [x] Story series: follow a developing story, "Previously on" recap
-- [x] Local calendars and time (Ethiopian, Hijri, Persian, Gregorian)
-- [x] Data saver mode (text only) and offline reading
-- [x] "Why am I seeing this?" on every story, editable
+- [ ] Teardown: Netflix home rows, Top 10, continue watching, series recap
+- [ ] Teardown: TikTok full-screen cards and instant start
+- [ ] Morning Brief (finite, ends with "You're caught up"), default screen
+- [ ] Live feed (newest first, filterable)
+- [ ] Trending tab (trend signals matched to stories)
+- [ ] World map: news by country and region
+- [ ] Filters: topic, country, language, source type, keyword, time; saved filter sets
+- [x] **Swipe-through story cards for the brief**
+- [ ] Rows: Top 10 in your country, Rising, Because you follow X, Continue
+- [ ] Story series: follow a developing story, "Previously on" recap
+- [ ] Local calendars and time (Ethiopian, Hijri, Persian, Gregorian)
+- [ ] Data saver mode (text only) and offline reading
+- [ ] "Why am I seeing this?" on every story, editable
 
 ## Phase 4 · AI layer
 
 AI runs once per story and is shared with every user.
 
-- [x] Teardown: Perplexity answers with sources
-- [x] AI job: summary and "why it matters" per story, cited
-- [x] AI job: "story so far" timeline and "who is involved"
-- [x] Translation of headlines and summaries into the reader's language (Amharic first)
-- [x] Ask Ahun: questions answered only from collected stories, every claim linked
-- [x] "Is this true?": paste a claim or link, see which outlets reported it
-- [x] Guard: no output without sources; prompt-injection tests on feed text
-- [x] Cost meter and daily AI budget cap
-- [x] Quality review set: 50 stories checked by hand per language
+- [ ] Teardown: Perplexity answers with sources
+- [ ] AI job: summary and "why it matters" per story, cited
+- [ ] AI job: "story so far" timeline and "who is involved"
+- [ ] Translation of headlines and summaries into the reader's language (Amharic first)
+- [ ] Ask Ahun: questions answered only from collected stories, every claim linked
+- [ ] "Is this true?": paste a claim or link, see which outlets reported it
+- [ ] Guard: no output without sources; prompt-injection tests on feed text
+- [ ] Cost meter and daily AI budget cap
+- [ ] Quality review set: 50 stories checked by hand per language
 
 ## Phase 5 · Habit
 
-- [x] Teardown: Duolingo streaks, freeze, reminders (notification bandit paper)
-- [x] Teardown: Spotify Wrapped
-- [x] Daily streak for finishing the brief, with streak freeze
-- [x] Daily 5-question news quiz from today's stories
-- [x] Smart alerts: Web Push when a story breaks in your filters (few, high value)
-- [x] Reminder timing learned per user, never guilt messages
-- [x] Audio brief: 5 minutes, spoken in your language (voice chosen by test)
-- [x] "Your year in news" shareable card
-- [x] Notification settings page with one-tap off
+- [ ] Teardown: Duolingo streaks, freeze, reminders (notification bandit paper)
+- [ ] Teardown: Spotify Wrapped
+- [ ] Daily streak for finishing the brief, with streak freeze
+- [ ] Daily 5-question news quiz from today's stories
+- [ ] Smart alerts: Web Push when a story breaks in your filters (few, high value)
+- [ ] Reminder timing learned per user, never guilt messages
+- [ ] Audio brief: 5 minutes, spoken in your language (voice chosen by test)
+- [ ] "Your year in news" shareable card
+- [ ] Notification settings page with one-tap off
 
 ## Phase 6 · Creator Studio
 
-- [x] Teardown: TikTok Creative Center and creator trend tools
-- [x] Ideas board: save any story or trend as an idea, with a note
-- [x] Trend radar: velocity and "early or crowded" estimate
-- [x] Scripts per platform (TikTok, Reels, Shorts, YouTube) and language, with 3 hooks
-- [x] Fact sheet with sources for every script
-- [x] Teleprompter mode
-- [x] Posting calendar and streak (extends v1 Posted page)
-- [x] "Already covered" warning
-- [x] Public source credit page per story (link to put in a video description)
-- [x] Creator stats: ideas, scripts, posts per week
+- [ ] Teardown: TikTok Creative Center and creator trend tools
+- [ ] Ideas board: save any story or trend as an idea, with a note
+- [ ] Trend radar: velocity and "early or crowded" estimate
+- [ ] Scripts per platform (TikTok, Reels, Shorts, YouTube) and language, with 3 hooks
+- [ ] Fact sheet with sources for every script
+- [ ] Teleprompter mode
+- [ ] Posting calendar and streak (extends v1 Posted page)
+- [ ] "Already covered" warning
+- [ ] Public source credit page per story (link to put in a video description)
+- [ ] Creator stats: ideas, scripts, posts per week
 
 ## Phase 7 · Growth
 
-- [x] Teardown: top Telegram Mini Apps onboarding
-- [x] Telegram bot: morning brief and alerts, no sign-up needed
-- [x] Telegram Mini App: Ahun inside Telegram, Telegram login
-- [x] Share cards: image with headline and spread line, for Telegram and WhatsApp
-- [x] Invite a friend, both get Pro days
-- [x] Public story pages that search engines can index
-- [x] Landing page in English and Amharic
-- [x] Creator programme: onboarding kit for the first 100 Ethiopian creators
+- [ ] Teardown: top Telegram Mini Apps onboarding
+- [ ] Telegram bot: morning brief and alerts, no sign-up needed
+- [ ] Telegram Mini App: Ahun inside Telegram, Telegram login
+- [ ] Share cards: image with headline and spread line, for Telegram and WhatsApp
+- [ ] Invite a friend, both get Pro days
+- [ ] Public story pages that search engines can index
+- [ ] Landing page in English and Amharic
+- [ ] Creator programme: onboarding kit for the first 100 Ethiopian creators
 
 ## Phase 8 · Business and launch
 
-- [x] Free and Pro plans, usage limits for AI features
-- [x] Stripe (global) payments
-- [x] Chapa payments (Ethiopia, Telebirr)
-- [x] Retention dashboard: D1, D7, D30, brief completion, creator activity
-- [x] Production server: Docker Compose, HTTPS, backups, restore tested
-- [x] Monitoring and error alerts
-- [x] Security review (CSP, CSRF, rate limits, per-user data isolation)
-- [x] Privacy policy and terms
-- [x] Ethiopia beta launch
+- [ ] Free and Pro plans, usage limits for AI features
+- [ ] Stripe (global) payments
+- [ ] Chapa payments (Ethiopia, Telebirr)
+- [ ] Retention dashboard: D1, D7, D30, brief completion, creator activity
+- [ ] Monitoring and error alerts
+- [ ] Security review (CSP, CSRF, rate limits, per-user data isolation)
+- [ ] Privacy policy and terms
+- [ ] Ethiopia beta launch

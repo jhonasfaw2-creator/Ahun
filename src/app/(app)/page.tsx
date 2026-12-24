@@ -75,8 +75,15 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <span className="-mr-2.5 shrink-0"><RefreshButton /></span>
         </div>
         {view === "today" && !nothingYet && (
-          <div className="mt-5">
-            <DayLine done={data.readCount} left={left} />
+          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="min-w-[10rem] flex-1">
+              <DayLine done={data.readCount} left={left} />
+            </div>
+            {data.cards.length > 0 && (
+              <Link href="/brief" className="chip shrink-0" prefetch={false}>
+                {t("startBrief")}
+              </Link>
+            )}
           </div>
         )}
         <AutoRefresh expectFetching={ingesting && nothingYet} quiet={nothingYet} />

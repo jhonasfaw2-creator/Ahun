@@ -191,6 +191,8 @@ The same idea appears twice more: the **day line** at the top of Today (one dot 
 ```
 Onboarding     first run: country, language and topics (shown on Today until a topic is on)
 Today          the finite feed, topic chips, "You're caught up"
+Brief          (/brief) the same stories as one card per screen; swipe, arrows or buttons,
+               Save/Mark read/Hide with Undo, ends on "You're caught up"
 Story          headline, who covered it as a vertical timeline, Your post (creator mode)
 Topics         follow, and see more or less of each
 Sources        add by link, health, OPML import and export

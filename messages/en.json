@@ -91,7 +91,22 @@
     "noStoriesBody": "Nothing came back from the topics you follow in the last day. Use Refresh above to try again. If it stays empty, one of your sources may be down.",
     "checkSources": "Check your sources",
     "showMore": "Show {step} more",
-    "backToToday": "Back to today"
+    "backToToday": "Back to today",
+    "startBrief": "Read today as cards"
+  },
+  "Brief": {
+    "title": "Today’s brief",
+    "backToList": "Back to the list",
+    "cardsAria": "Today’s brief, one story at a time",
+    "cardOf": "Story {position} of {total}",
+    "position": "{position} / {total}",
+    "finished": "Finished",
+    "swipeHint": "Swipe, or use the arrow keys.",
+    "back": "Back",
+    "next": "Next story",
+    "finish": "Finish",
+    "deckHelp": "Use the left and right arrow keys or the buttons to move between stories. Save, mark as read, or hide a story with its buttons. Swiping alone does not mark a story as read.",
+    "showMore": "Show {step} more"
   },
   "CaughtUp": {
     "title": "You’re caught up",
@@ -245,7 +260,10 @@
     "removing": "Removing…",
     "tryAgain": "Try again",
     "remove": "Remove",
-    "useSourceAria": "Use {name}"
+    "useSourceAria": "Use {name}",
+    "byCountry": "By country",
+    "country": "Country: {country}",
+    "sourcesInCountry": "{count} sources in {country}"
   },
   "Forms": {
     "linkLabel": "Link to a site, channel or feed",

@@ -91,7 +91,22 @@
     "noStoriesBody": "ባለፈው ቀን ከሚከተሏቸው ርዕሶች ምንም አልመጣም። እንደገና ለመሞከር ከላይ ያለውን አድስ ይጫኑ። ባዶ ከሆነ፣ ከምንጮችዎ አንዱ ላይ ችግር ሊሆን ይችላል።",
     "checkSources": "ምንጮችዎን ይመልከቱ",
     "showMore": "ተጨማሪ {step} አሳይ",
-    "backToToday": "ወደ ዛሬ ተመለስ"
+    "backToToday": "ወደ ዛሬ ተመለስ",
+    "startBrief": "የዛሬውን በካርዶች አንብብ"
+  },
+  "Brief": {
+    "title": "የዛሬ ማጠቃለያ",
+    "backToList": "ወደ ዝርዝሩ ተመለስ",
+    "cardsAria": "የዛሬ ማጠቃለያ፣ አንድ በአንድ ዜና",
+    "cardOf": "ዜና {position} ከ{total}",
+    "position": "{position} / {total}",
+    "finished": "ተጠናቋል",
+    "swipeHint": "ያንሸራትቱ፣ ወይም የቀስት ቁልፎቹን ይጠቀሙ።",
+    "back": "ወደኋላ",
+    "next": "ቀጣዩ ዜና",
+    "finish": "ጨርስ",
+    "deckHelp": "በግራ እና በቀኝ የቀስት ቁልፎች ወይም በአዝራሮቹ በዜናዎች መካከል ይንቀሳቀሱ። ዜናን ለማስቀመጥ፣ እንደተነበበ ለመምልክት ወይም ለመደበቅ በእያንዳንዱ ካርድ ላይ ያሉትን አዝራሮች ይጠቀሙ። በማንሸራተት ብቻ አንድ ዜና እንደተነበበ አይምልክትም።",
+    "showMore": "ተጨማሪ {step} አሳይ"
   },
   "CaughtUp": {
     "title": "ሁሉንም አነብበዋል",
@@ -245,7 +260,10 @@
     "removing": "በማስወገድ ላይ…",
     "tryAgain": "እንደገና ሞክር",
     "remove": "አስወግድ",
-    "useSourceAria": "{name}ን ተጠቀም"
+    "useSourceAria": "{name}ን ተጠቀም",
+    "byCountry": "በአገር",
+    "country": "አገር፡ {country}",
+    "sourcesInCountry": "በ{country} {count} ምንጮች"
   },
   "Forms": {
     "linkLabel": "ወደ ጣቢያ፣ ቻናል ወይም ፊድ አገናኝ",
